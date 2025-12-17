@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>UPI Manual Payment - QR + UTR Confirmation</title>
+  <style>
+    /* Page-level minimal reset so the embedded div looks consistent */
+    html,body{height:100%;margin:0;font-family:Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;color:#0f172a;background:#f8fafc}
+    .page-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:40px}
+  </style>
+</head>
+<body>
+  <div class="page-wrap">
+
+    <div id="payment-section" aria-labelledby="ps-title" role="region">
+      <style>
+        /* Inline CSS scoped for #payment-section */
+        #payment-section{--accent:#06a86b;--muted:#64748b;max-width:980px;width:100%;box-sizing:border-box;padding:20px;border-radius:14px;background:linear-gradient(180deg,#ffffff,#fbfffc);box-shadow:0 20px 40px rgba(6,168,107,0.08);transform-origin:center left;opacity:0;transform:translate3d(-50px,0,-50px) rotateY(15deg);perspective:1200px;transition:transform 520ms cubic-bezier(.2,.9,.3,1),opacity 520ms ease;margin:12px}
+        /* Container layout */
+        .ps-inner{display:grid;grid-template-columns:1fr;gap:18px;align-items:start}
+        .ps-head{display:flex;gap:12px;align-items:center}
+        .ps-badge{width:44px;height:44px;border-radius:10px;background:linear-gradient(180deg,var(--accent),#04a45f);display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:18px;box-shadow:0 6px 20px rgba(6,168,107,0.12)}
+        .ps-title{font-size:18px;font-weight:700;color:#07203a}
+        .ps-sub{font-size:13px;color:var(--muted)}
+
+        /* Layout columns on larger screens */
+        .ps-grid{display:grid;grid-template-columns:1fr;gap:18px}
+        .qr-card{background:#fff;border:1px solid #eef6f0;border-radius:12px;padding:18px;display:flex;flex-direction:column;align-items:center;gap:12px}
+        .qr-box{width:220px;height:220px;background:#fff;border:8px solid #fff;box-shadow:inset 0 0 0 1px #e6f2eb;margin:6px;display:flex;align-items:center;justify-content:center}
+  /* ensure QR does not visually overlap other UI like the amount bubble */
+  .qr-card{position:relative;z-index:1}
+  .amount-bubble{position:relative;z-index:5}
+  /* make the QR image responsive and limit its max size on small screens */
+  .qr-box img{display:block;max-width:100%;height:auto;border-radius:10px}
+        /* simple stylized QR placeholder using CSS grid to look like a QR block */
+        .qr-sim{width:180px;height:180px;display:grid;grid-template-columns:repeat(11,1fr);grid-template-rows:repeat(11,1fr);gap:4px;background:#fff}
+        .qr-sim span{display:block;width:100%;height:100%;background:#0b3b2b}
+
+        .upi-info{display:flex;flex-direction:column;gap:8px;width:100%;align-items:center}
+        .upi-id{font-weight:700;color:#044b36;background:linear-gradient(180deg,#f0fdf4,#ffffff);padding:8px 12px;border-radius:8px;border:1px solid #e6f6ee;display:inline-flex;gap:8px;align-items:center}
+        .copy-btn{background:transparent;border:1px solid #dbeee3;padding:6px 8px;border-radius:8px;cursor:pointer;color:#044b36;font-weight:600}
+        .amount-bubble{font-weight:800;color:#052024;background:linear-gradient(180deg,#fffefc,#f3fffb);padding:8px 12px;border-radius:999px;border:1px solid #e6f6ee}
+
+        /* UTR form */
+        .utr-card{background:#fff;border:1px solid #eef2f6;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px}
+        .label{font-size:13px;color:#0f172a;font-weight:600}
+        .hint{font-size:13px;color:var(--muted)}
+      /* make UTR input slightly larger and ensure it fits well on small screens
+        scope style to .utr-card so other .row usages remain unaffected */
+      .input{width:100%;padding:14px;border-radius:12px;border:1px solid #e6eef6;font-size:16px}
+      .input:focus{outline:none;box-shadow:0 6px 20px rgba(2,132,199,0.08);border-color:#60a5fa}
+      /* In the UTR card, stack the input and CTA vertically so the button appears below the input */
+      .utr-card .row{display:flex;flex-direction:column;gap:12px;align-items:stretch}
+      .utr-card .row .flex{flex:1}
+      .utr-card .cta{width:100%;padding:14px 16px;border-radius:12px;display:inline-flex;justify-content:center}
+
+        /* CTA */
+        .cta{display:inline-flex;align-items:center;justify-content:center;padding:12px 16px;border-radius:10px;background:linear-gradient(180deg,var(--accent),#04a45f);color:white;font-weight:800;border:0;cursor:pointer;box-shadow:0 10px 30px rgba(6,168,107,0.12);transition:transform .12s ease,box-shadow .12s ease}
+        .cta[aria-busy="true"]{opacity:0.85;pointer-events:none}
+        .msg{padding:10px;border-radius:8px;font-size:14px}
+        .msg-success{background:linear-gradient(180deg,#ecfdf5,#f0fdf4);border:1px solid #bbf7d0;color:#065f46}
+        .msg-error{background:#fff1f2;border:1px solid #fecaca;color:#b91c1c}
+
+        /* trust line */
+        .trust{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+        .trust .badge{display:inline-flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;background:#fff;border:1px solid #eef6ee;color:#063e2f;font-weight:600}
+        .support{font-size:13px;color:var(--muted)}
+
+        /* Responsive */
+        @media(min-width:880px){
+          .ps-inner{grid-template-columns:1fr}
+          .ps-grid{grid-template-columns:360px 1fr;align-items:start}
+          .qr-card{align-items:center}
+          .upi-info{align-items:flex-start}
+        }
+        /* On very small viewports reduce QR size so it doesn't intrude on surrounding content */
+        @media(max-width:520px){
+          .qr-box{width:180px;height:180px}
+          .qr-sim{width:140px;height:140px;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(9,1fr);gap:3px}
+        }
+        @media(min-width:1200px){
+          #payment-section{max-width:1100px;padding:28px}
+        }
+
+        /* focus styles for accessibility */
+        .copy-btn:focus,.cta:focus{outline:3px solid rgba(6,168,107,0.14);outline-offset:2px}
+
+        /* entrance animation helper (will be toggled by JS) */
+        #payment-section.in-view{opacity:1;transform:translate3d(0,0,0) rotateY(0deg)}
+
+        /* small loading spinner on CTA */
+        .spinner{width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,0.18);border-top-color:rgba(255,255,255,0.9);animation:spin .9s linear infinite}
+        @keyframes spin{to{transform:rotate(360deg)}}
+
+        /* visually hidden for screen readers */
+        .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+        /* full page overlay */
+        .overlay{position:fixed;inset:0;background:rgba(2,6,23,0.6);display:none;align-items:center;justify-content:center;z-index:9999}
+        .overlay.show{display:flex}
+        .overlay .panel{background:rgba(255,255,255,0.06);padding:18px;border-radius:12px;color:#fff;backdrop-filter:blur(6px);display:flex;flex-direction:column;gap:12px;align-items:center}
+      </style>
+
+      <div class="ps-inner">
+        <div class="ps-head">
+          <div class="ps-badge" aria-hidden="true">UPI</div>
+          <div>
+            <div id="ps-title" class="ps-title">Manual UPI Payment</div>
+            <div class="ps-sub">Scan QR or send money to the UPI ID below, then confirm by entering the UTR/transaction reference.</div>
+          </div>
+        </div>
+
+        <div class="ps-grid" role="group" aria-label="Payment methods">
+          <div class="qr-card" aria-hidden="false">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:8px">
+              <div style="font-size:13px;color:var(--muted)">Amount</div>
+              <div class="amount-bubble" aria-live="polite">₹2,499.00</div>
+            </div>
+
+            <div class="qr-box" role="img" aria-label="QR code for UPI payment">
+              <!-- Primary: use a real QR image placed at public/images/upi-qr.png -->
+              <!-- If the image fails to load, we fall back to the decorative QR grid below (display:none by default). -->
+              <img id="upi-qr-img" src="/images/qr-code.jpg" alt="UPI QR code for techmedic (tusharruhela142@okicici)" style="max-width:100%;height:auto;border-radius:10px;display:block" onerror="this.style.display='none'; this.nextElementSibling.style.display='grid';" />
+
+              <div class="qr-sim" aria-hidden="true" style="display:none">
+                <!-- Decorative fallback: will be shown only when /images/upi-qr.png is missing or fails to load -->
+                <script>/* no-op placeholder to allow creation of spans below by serverless static rendering */</script>
+                <!-- generated blocks -->
+              </div>
+            </div>
+
+            <div class="upi-info">
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center">
+                <div class="upi-id" id="upi-id">tusharruhela142@okicici</div>
+                <button class="copy-btn" id="copy-upi" aria-label="Copy UPI ID to clipboard">Copy</button>
+              </div>
+              <div class="hint">Scan QR with your UPI app or copy the UPI ID to pay the exact amount.</div>
+            </div>
+          </div>
+
+          <div class="utr-card" aria-hidden="false">
+            <div>
+              <div class="label">Enter UTR / Transaction ID</div>
+              <div class="hint">After completing the payment, paste the transaction reference (12–16 alphanumeric characters).</div>
+            </div>
+
+            <div class="row">
+              <input class="input flex" id="utr-input" inputmode="text" autocomplete="off" aria-label="Transaction reference number" placeholder="e.g. TXN12AB34CD56" />
+              <button class="cta" id="confirm-btn" aria-live="polite">Place Order &amp; Confirm Payment</button>
+            </div>
+
+            <div id="msg" class="msg" role="status" aria-live="polite" style="display:none"></div>
+
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:10px;flex-wrap:wrap">
+              <div class="trust" aria-hidden="false">
+                <div class="badge">🔒 Manual UPI</div>
+                <div class="badge">📧 Check order status in My Orders</div>
+              </div>
+
+              <div class="support">Need help? <a href="mailto:engineers@techmedicelectronics.com">engineers@techmedicelectronics.com</a></div>
+            </div>
+
+            <div class="hint" style="margin-top:8px">You can check your order and payment status in the My Orders section.</div>
+          </div>
+        </div>
+      </div>
+
+      <script>
+        (function(){
+          // Scoped JS for the payment section. No external deps.
+          const section = document.getElementById('payment-section');
+          const qrSim = section.querySelector('.qr-sim');
+          const upiIdEl = document.getElementById('upi-id');
+          const copyBtn = document.getElementById('copy-upi');
+          const utrInput = document.getElementById('utr-input');
+          const confirmBtn = document.getElementById('confirm-btn');
+          const msg = document.getElementById('msg');
+
+          // small helper to create the stylized QR blocks for visual effect
+          function paintQR(){
+            // create 11x11 blocks
+            const total = 121; // 11*11
+            qrSim.innerHTML = '';
+            for(let i=0;i<total;i++){
+              const s = document.createElement('span');
+              // create a decorative pattern: fill most with dark except a few to create visual interest
+              const r = Math.random();
+              if(i%2===0 && r>0.45) s.style.background = '#0b3b2b';
+              else if(r>0.92) s.style.background = '#0b3b2b';
+              else s.style.background = '#f5fff9';
+              qrSim.appendChild(s);
+            }
+          }
+
+          // initial paint
+          paintQR();
+
+          // Try to read payload from localStorage (set by checkout page)
+          let payload = null;
+          try {
+            const raw = localStorage.getItem('upiPaymentPayload');
+            if (raw) payload = JSON.parse(raw);
+          } catch (e) { payload = null; }
+
+          // Display amount and optionally customer info from payload
+          if (payload && payload.amount != null) {
+            const amtEl = section.querySelector('.amount-bubble');
+            amtEl.textContent = '₹' + Number(payload.amount).toLocaleString('en-IN', {minimumFractionDigits:2,maximumFractionDigits:2});
+          }
+          if (!payload) {
+            showMsg('We could not find your checkout details. Please return to the checkout page and try again.', 'error');
+            confirmBtn.setAttribute('disabled', 'disabled');
+          }
+
+          if (payload && payload.customer) {
+            const c = payload.customer;
+            // Show a subtle short summary under UPI ID
+            const note = document.createElement('div'); note.className='hint'; note.style.marginTop='6px';
+            note.textContent = `Payer: ${c.firstName || ''} ${c.lastName || ''}` + (c.email ? ` — ${c.email}` : '');
+            const upiInfo = section.querySelector('.upi-info');
+            upiInfo.appendChild(note);
+          }
+
+          // copy to clipboard
+          copyBtn.addEventListener('click', async function(){
+            const text = upiIdEl.textContent.trim();
+            try{
+              await navigator.clipboard.writeText(text);
+              showMsg('UPI ID copied to clipboard', 'success');
+              copyBtn.textContent = 'Copied';
+              setTimeout(()=> copyBtn.textContent = 'Copy',1600);
+            }catch(e){
+              // fallback - select
+              const ta = document.createElement('textarea'); ta.value = text; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select();
+              try{ document.execCommand('copy'); showMsg('UPI ID copied to clipboard','success'); }catch(e){ showMsg('Copy failed, please copy manually','error'); }
+              ta.remove();
+            }
+          });
+
+          // UTR validation
+          function validateUTR(v){
+            if(!v) return false;
+            const t = v.trim();
+            // allow alphanumeric 12-16 chars
+            return /^[A-Za-z0-9]{12,16}$/.test(t);
+          }
+
+          function showMsg(text,type){
+            msg.style.display='block';
+            msg.className='msg '+(type==='success' ? 'msg-success' : 'msg-error');
+            msg.textContent = text;
+          }
+
+          function clearMsg(){ msg.style.display='none'; msg.textContent=''; }
+
+          // Loading state util
+          function setLoading(on){
+            if(on){ confirmBtn.setAttribute('aria-busy','true'); confirmBtn.innerHTML = '<span class="spinner" aria-hidden="true"></span> Verifying...'; }
+            else { confirmBtn.removeAttribute('aria-busy'); confirmBtn.innerHTML = 'Place Order & Confirm Payment'; }
+          }
+
+          // Simulate submission: in a real integration you would POST the UTR and order details to your server which would verify the payment via bank / UPI settlement / reconciliation and then send emails.
+          async function submitUTR(){
+            clearMsg();
+            const utr = utrInput.value.trim();
+            if(!validateUTR(utr)) { showMsg('Please enter a valid UTR (12–16 alphanumeric chars).','error'); utrInput.focus(); return; }
+
+            setLoading(true);
+            // show full-page overlay
+            let overlay = document.getElementById('payment-overlay');
+            if(!overlay){ overlay = document.createElement('div'); overlay.id='payment-overlay'; overlay.className='overlay'; overlay.innerHTML = `<div class="panel"><div class="spinner" style="width:40px;height:40px;border-width:4px"></div><div>Verifying your payment...</div></div>`; document.body.appendChild(overlay); }
+            overlay.classList.add('show');
+
+            // prepare payload
+            let payload = null;
+            try { payload = JSON.parse(localStorage.getItem('upiPaymentPayload') || 'null'); } catch(e){ payload=null; }
+            const amount = payload && payload.amount ? payload.amount : null;
+            const customer = payload && payload.customer ? payload.customer : null;
+            const cart = payload && payload.cart ? payload.cart : [];
+
+            try {
+              const res = await fetch('/confirm-upi', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ utr, upi: upiIdEl.textContent.trim(), amount, customer, clientCart: cart })
+              });
+              const d = await res.json();
+              setLoading(false);
+              overlay.classList.remove('show');
+              if (!res.ok || !d.orderId) throw new Error(d.error || 'Verification failed');
+              // Clear cart from localStorage
+              localStorage.removeItem('cart');
+              localStorage.removeItem('upiPaymentPayload');
+              window.location.href = `/order-placed.html?orderId=${encodeURIComponent(d.orderId)}`;
+            } catch (err) {
+              setLoading(false);
+              overlay.classList.remove('show');
+              showMsg('Verification failed. Please try again or contact support.', 'error');
+              console.error('confirm-upi failed', err);
+            }
+          }
+
+          confirmBtn.addEventListener('click', submitUTR);
+
+          // allow Enter to submit
+          utrInput.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); submitUTR(); } });
+
+          // Scroll-triggered entrance animation that re-triggers on each viewport entry
+          const io = new IntersectionObserver((entries)=>{
+            entries.forEach(ent=>{
+              if(ent.isIntersecting){
+                // add in-view class to animate
+                section.classList.add('in-view');
+                // repaint QR with slight variation for each entry
+                paintQR();
+              } else {
+                // remove so it can re-trigger
+                section.classList.remove('in-view');
+              }
+            });
+          }, {threshold:0.18});
+
+          io.observe(section);
+
+          // Accessibility helpers
+          utrInput.setAttribute('aria-describedby','utr-help');
+
+          // Expose small API for embedding pages if needed
+          window.__paymentSection = window.__paymentSection || {};
+          window.__paymentSection.getUTR = ()=> utrInput.value.trim();
+          window.__paymentSection.copyUPI = ()=> navigator.clipboard?.writeText(upiIdEl.textContent.trim());
+
+        })();
+      </script>
+
+    </div>
+
+  </div>
+
+  <footer style="text-align:center;padding:16px 0;background:#f8fafc;">
+    <a href="/admin-login" style="color:#2563eb;font-weight:600;">Admin</a>
+  </footer>
+
+</body>
+</html>

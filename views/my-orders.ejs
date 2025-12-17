@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>My Orders - TechMedic Electronics</title>
+	<style>
+		:root {
+			--navbar-height: 64px;
+			--surface: #ffffff;
+			--surface-muted: #f8fafc;
+			--border: #e2e8f0;
+			--border-strong: #cbd5f5;
+			--text: #0f172a;
+			--text-muted: #475569;
+			--primary: #2563eb;
+			--primary-strong: #1d4ed8;
+			--success: #0d9488;
+			--warning: #f97316;
+			--danger: #dc2626;
+		}
+
+		* {
+			margin: 0;
+			padding: 0;
+			box-sizing: border-box;
+		}
+
+		body {
+			font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+			background: var(--surface-muted);
+			color: var(--text);
+			min-height: 100vh;
+			padding-top: var(--navbar-height);
+		}
+
+		.navbar {
+			background: rgba(255, 255, 255, 0.92);
+			backdrop-filter: blur(10px);
+			border-bottom: 1px solid var(--border);
+			position: fixed;
+			top: 0;
+			left: 0;
+			width: 100%;
+			z-index: 100;
+			box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05);
+		}
+
+		.navbar-container {
+			max-width: 1200px;
+			margin: 0 auto;
+			padding: 1rem;
+		}
+
+		.navbar-content {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 1.5rem;
+		}
+
+		.logo {
+			display: flex;
+			align-items: center;
+			gap: 0.5rem;
+			cursor: pointer;
+			transition: transform 0.3s ease;
+		}
+
+		.logo:hover {
+			transform: translateY(-2px);
+		}
+
+		.logo-text {
+			font-size: 1.25rem;
+			font-weight: 700;
+		}
+
+		.logo-gradient {
+			background: linear-gradient(135deg, #2563eb, #8b5cf6, #f59e0b);
+			background-clip: text;
+			-webkit-background-clip: text;
+			-webkit-text-fill-color: transparent;
+			background-size: 200% 200%;
+			animation: gradientShift 3s ease infinite;
+		}
+
+		.logo-dark {
+			color: #1f2937;
+		}
+
+		@keyframes gradientShift {
+			0%, 100% { background-position: 0% 50%; }
+			50% { background-position: 100% 50%; }
+		}
+
+		.desktop-nav {
+			display: none;
+			align-items: center;
+			gap: 2rem;
+		}
+
+		.nav-link {
+			color: #1f2937;
+			text-decoration: none;
+			font-weight: 500;
+			position: relative;
+			padding: 0.5rem 0;
+			transition: color 0.3s ease;
+		}
+
+		.nav-link::after {
+			content: '';
+			position: absolute;
+			width: 0;
+			height: 2px;
+			bottom: 0;
+			left: 50%;
+			background: linear-gradient(90deg, #2563eb, #8b5cf6);
+			transition: all 0.3s ease;
+			transform: translateX(-50%);
+			border-radius: 2px;
+		}
+
+		.nav-link:hover {
+			color: var(--primary);
+		}
+
+		.nav-link:hover::after,
+		.nav-link.active::after {
+			width: 100%;
+		}
+
+		.nav-link.active {
+			color: var(--primary-strong);
+		}
+
+		.desktop-actions {
+			display: none;
+			align-items: center;
+			gap: 1rem;
+		}
+
+		.cart-button {
+			position: relative;
+			padding: 0.5rem;
+			color: #1f2937;
+			background: none;
+			border: none;
+			cursor: pointer;
+			border-radius: 8px;
+			transition: all 0.3s ease;
+		}
+
+		.cart-button:hover {
+			color: var(--primary);
+			background: rgba(37, 99, 235, 0.1);
+			transform: translateY(-2px);
+		}
+
+		.cart-count {
+			position: absolute;
+			top: -0.25rem;
+			right: -0.25rem;
+			display: none;
+			align-items: center;
+			justify-content: center;
+			padding: 0 0.5rem;
+			font-size: 0.75rem;
+			font-weight: bold;
+			color: white;
+			background: linear-gradient(135deg, #ef4444, #dc2626);
+			border-radius: 9999px;
+		}
+
+		.contact-button {
+			background: linear-gradient(135deg, #2563eb, #1d4ed8);
+			color: white;
+			padding: 0.5rem 1.5rem;
+			border-radius: 8px;
+			font-size: 0.875rem;
+			font-weight: 600;
+			text-decoration: none;
+			transition: all 0.3s ease;
+			box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+		}
+
+		.contact-button:hover {
+			transform: translateY(-2px);
+			box-shadow: 0 6px 20px rgba(37, 99, 235, 0.4);
+		}
+
+		.mobile-actions {
+			display: flex;
+			align-items: center;
+			gap: 0.5rem;
+		}
+
+		.mobile-cart-button {
+			position: relative;
+			background: none;
+			border: none;
+			cursor: pointer;
+			padding: 0.5rem;
+			border-radius: 8px;
+			transition: all 0.3s ease;
+		}
+
+		.mobile-cart-button:hover {
+			background: rgba(37, 99, 235, 0.1);
+			transform: translateY(-1px);
+		}
+
+		.mobile-cart-count {
+			position: absolute;
+			top: -0.25rem;
+			right: -0.25rem;
+			display: none;
+			align-items: center;
+			justify-content: center;
+			padding: 0 0.45rem;
+			font-size: 0.7rem;
+			font-weight: 600;
+			color: #fff;
+			background: linear-gradient(135deg, #ef4444, #dc2626);
+			border-radius: 9999px;
+		}
+
+		.menu-button {
+			background: none;
+			border: none;
+			cursor: pointer;
+			padding: 0.5rem;
+			border-radius: 8px;
+			transition: background 0.3s ease;
+		}
+
+		.menu-button:hover {
+			background: rgba(37, 99, 235, 0.1);
+		}
+
+		.mobile-nav {
+			position: fixed;
+			top: var(--navbar-height);
+			left: 0;
+			right: 0;
+			background: #ffffff;
+			border-bottom: 1px solid var(--border);
+			transform: translateY(-120%);
+			transition: transform 0.3s ease;
+			z-index: 90;
+		}
+
+		.mobile-nav.open {
+			transform: translateY(0);
+		}
+
+		.mobile-nav-content {
+			display: flex;
+			flex-direction: column;
+			padding: 1rem 1.5rem 1.5rem;
+			gap: 0.75rem;
+		}
+
+		.mobile-nav-link {
+			color: #1f2937;
+			text-decoration: none;
+			font-weight: 500;
+			padding: 0.5rem 0;
+		}
+
+		.mobile-nav-link.active {
+			color: var(--primary-strong);
+		}
+
+		.mobile-nav-actions {
+			margin-top: 1rem;
+		}
+
+		.mobile-contact-button {
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			width: 100%;
+			padding: 0.75rem 1rem;
+			border-radius: 8px;
+			background: linear-gradient(135deg, #2563eb, #1d4ed8);
+			color: #fff;
+			text-decoration: none;
+			font-weight: 600;
+			transition: transform 0.3s ease;
+		}
+
+		.mobile-contact-button:hover {
+			transform: translateY(-2px);
+		}
+
+		.orders-page {
+			max-width: 960px;
+			margin: 0 auto;
+			padding: 96px 20px 80px;
+			display: flex;
+			flex-direction: column;
+			gap: 24px;
+		}
+
+		.search-card {
+			background: var(--surface);
+			border: 1px solid var(--border);
+			border-radius: 16px;
+			padding: 32px;
+			box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+		}
+
+		.search-card h1 {
+			font-size: 2rem;
+			margin-bottom: 0.75rem;
+		}
+
+		.search-card p {
+			color: var(--text-muted);
+			line-height: 1.6;
+			margin-bottom: 1.5rem;
+		}
+
+		.order-search-form {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 12px;
+			align-items: center;
+		}
+
+		.order-search-form label {
+			font-weight: 600;
+			color: var(--text-muted);
+			min-width: 120px;
+		}
+
+		.order-search-form input[type="email"] {
+			flex: 1 1 240px;
+			padding: 12px 14px;
+			border-radius: 10px;
+			border: 1px solid var(--border);
+			font-size: 1rem;
+			transition: border-color 0.2s ease, box-shadow 0.2s ease;
+		}
+
+		.order-search-form input[type="email"]:focus {
+			outline: none;
+			border-color: var(--primary);
+			box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+		}
+
+		.search-button {
+			border: none;
+			background: linear-gradient(135deg, var(--primary), var(--primary-strong));
+			color: #fff;
+			font-weight: 600;
+			padding: 12px 24px;
+			border-radius: 10px;
+			cursor: pointer;
+			transition: transform 0.2s ease, box-shadow 0.2s ease;
+		}
+
+		.search-button:hover {
+			transform: translateY(-2px);
+			box-shadow: 0 12px 24px rgba(37, 99, 235, 0.28);
+		}
+
+		.search-button[aria-busy="true"] {
+			opacity: 0.8;
+			pointer-events: none;
+		}
+
+		.status-message {
+			margin-top: 1rem;
+			padding: 12px 16px;
+			border-radius: 10px;
+			font-size: 0.95rem;
+			display: none;
+		}
+
+		.status-message.active {
+			display: block;
+		}
+
+		.status-info {
+			background: #eff6ff;
+			border: 1px solid #bfdbfe;
+			color: #1d4ed8;
+		}
+
+		.status-success {
+			background: #ecfdf5;
+			border: 1px solid #a7f3d0;
+			color: #047857;
+		}
+
+		.status-warning {
+			background: #fffbeb;
+			border: 1px solid #fcd34d;
+			color: #b45309;
+		}
+
+		.status-error {
+			background: #fef2f2;
+			border: 1px solid #fecaca;
+			color: #b91c1c;
+		}
+
+		.status-loading {
+			background: #f1f5f9;
+			border: 1px solid #cbd5f5;
+			color: #2563eb;
+		}
+
+		.orders-results {
+			display: flex;
+			flex-direction: column;
+			gap: 16px;
+		}
+
+		.empty-state {
+			background: var(--surface);
+			border: 1px dashed var(--border-strong);
+			border-radius: 16px;
+			padding: 48px;
+			text-align: center;
+			color: var(--text-muted);
+		}
+
+		.empty-icon {
+			font-size: 2.5rem;
+			margin-bottom: 0.75rem;
+		}
+
+		.order-card {
+			background: var(--surface);
+			border: 1px solid var(--border);
+			border-radius: 16px;
+			padding: 28px;
+			box-shadow: 0 12px 32px rgba(15, 23, 42, 0.05);
+			display: flex;
+			flex-direction: column;
+			gap: 20px;
+		}
+
+		.order-card-header {
+			display: flex;
+			justify-content: space-between;
+			gap: 20px;
+			flex-wrap: wrap;
+		}
+
+		.order-id {
+			font-size: 1.5rem;
+			margin-top: 0.25rem;
+		}
+
+		.status-group {
+			display: flex;
+			gap: 0.5rem;
+			flex-wrap: wrap;
+			align-items: center;
+		}
+
+		.status-badge {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.4rem;
+			padding: 0.45rem 0.85rem;
+			border-radius: 999px;
+			font-size: 0.85rem;
+			font-weight: 600;
+			background: #e0e7ff;
+			color: #3730a3;
+		}
+
+		.status-confirmed {
+			background: #d1fae5;
+			color: #047857;
+		}
+
+		.status-pending {
+			background: #fef3c7;
+			color: #b45309;
+		}
+
+		.status-payment {
+			background: #e0f2fe;
+			color: #0369a1;
+		}
+
+		.order-meta-grid {
+			display: grid;
+			grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+			gap: 16px;
+		}
+
+		.order-meta {
+			display: flex;
+			flex-direction: column;
+			gap: 4px;
+			border-left: 3px solid rgba(37, 99, 235, 0.16);
+			padding-left: 12px;
+		}
+
+		.order-meta .label {
+			font-size: 0.85rem;
+			text-transform: uppercase;
+			letter-spacing: 0.08em;
+			color: var(--text-muted);
+		}
+
+		.order-meta .value {
+			font-size: 1rem;
+			font-weight: 600;
+		}
+
+		.order-products {
+			border-top: 1px solid var(--border);
+			padding-top: 20px;
+		}
+
+		.order-products h3 {
+			font-size: 1.1rem;
+			margin-bottom: 12px;
+		}
+
+		.order-products ul {
+			list-style: none;
+			display: flex;
+			flex-direction: column;
+			gap: 12px;
+		}
+
+		.order-item-line {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 12px;
+			justify-content: space-between;
+			padding: 12px 16px;
+			border-radius: 12px;
+			background: #f8fafc;
+		}
+
+		.order-item-line .item-name {
+			font-weight: 600;
+			color: var(--text);
+		}
+
+		.order-item-line .item-qty {
+			color: var(--text-muted);
+		}
+
+		.order-item-line .item-amount {
+			font-weight: 600;
+		}
+
+		.order-summary {
+			display: grid;
+			grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+			gap: 12px;
+			border-top: 1px solid var(--border);
+			padding-top: 16px;
+		}
+
+		.order-summary .summary-line {
+			display: flex;
+			justify-content: space-between;
+			gap: 12px;
+			font-size: 0.95rem;
+			color: var(--text-muted);
+		}
+
+		.order-summary .summary-line strong {
+			color: var(--text);
+		}
+
+		.order-note {
+			font-size: 0.9rem;
+			color: var(--text-muted);
+			background: #f1f5f9;
+			border-radius: 10px;
+			padding: 12px 14px;
+		}
+
+		.back-home {
+			display: inline-flex;
+			align-items: center;
+			gap: 8px;
+			align-self: center;
+			margin-top: 12px;
+			padding: 12px 20px;
+			border-radius: 999px;
+			border: 1px solid var(--border);
+			color: var(--primary);
+			text-decoration: none;
+			font-weight: 600;
+			transition: background 0.2s ease, transform 0.2s ease;
+		}
+
+		.back-home:hover {
+			background: rgba(37, 99, 235, 0.08);
+			transform: translateY(-1px);
+		}
+
+		@media (min-width: 768px) {
+			.desktop-nav {
+				display: flex;
+			}
+
+			.desktop-actions {
+				display: flex;
+			}
+
+			.mobile-actions {
+				display: none;
+			}
+		}
+
+		@media (max-width: 640px) {
+			.search-card {
+				padding: 24px;
+			}
+
+			.order-search-form {
+				flex-direction: column;
+				align-items: stretch;
+			}
+
+			.order-search-form label {
+				min-width: auto;
+			}
+
+			.orders-page {
+				padding-top: 88px;
+			}
+
+			.order-card {
+				padding: 22px;
+			}
+		}
+	</style>
+</head>
+<body>
+	<header class="navbar">
+		<div class="navbar-container">
+			<div class="navbar-content">
+				<div class="logo" role="button" tabindex="0" aria-label="Go to home" onclick="window.location.href='/'">
+					<h1 class="logo-text">
+						<span class="logo-gradient">TechMedic</span>
+						<span class="logo-dark"> Electronics</span>
+					</h1>
+				</div>
+
+				<nav class="desktop-nav">
+					<a href="/" class="nav-link">Home</a>
+					<a href="/pcb-manufacture.html" class="nav-link">PCB Manufacturing</a>
+					<a href="/products.html" class="nav-link">Electronic Components</a>
+					<a href="/my-orders" class="nav-link active">My Orders</a>
+					<a href="/about" class="nav-link">About</a>
+				</nav>
+
+				<div class="desktop-actions">
+					<button class="cart-button" id="cart-button" aria-label="Open cart">
+						<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+							<circle cx="8" cy="21" r="1"></circle>
+							<circle cx="19" cy="21" r="1"></circle>
+							<path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"></path>
+						</svg>
+						<span class="cart-count" id="cart-count">0</span>
+					</button>
+											<a href="/contact-us" class="contact-button">Contact Us</a>
+				</div>
+
+				<div class="mobile-actions">
+					<button class="mobile-cart-button" id="mobile-cart-button" aria-label="Open cart">
+						<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+							<circle cx="8" cy="21" r="1"></circle>
+							<circle cx="19" cy="21" r="1"></circle>
+							<path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"></path>
+						</svg>
+						<span class="mobile-cart-count" id="mobile-cart-count">0</span>
+					</button>
+
+					<button class="menu-button" id="mobile-menu-button" aria-label="Toggle navigation">
+						<svg class="menu-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+							<line x1="3" y1="6" x2="21" y2="6"></line>
+							<line x1="3" y1="12" x2="21" y2="12"></line>
+							<line x1="3" y1="18" x2="21" y2="18"></line>
+						</svg>
+					</button>
+				</div>
+			</div>
+
+			<nav class="mobile-nav" id="mobile-nav">
+				<div class="mobile-nav-content">
+					<a href="/" class="mobile-nav-link">Home</a>
+					<a href="/pcb-manufacture.html" class="mobile-nav-link">PCB Manufacturing</a>
+					<a href="/products.html" class="mobile-nav-link">Electronic Components</a>
+					<a href="/my-orders" class="mobile-nav-link active">My Orders</a>
+					<a href="/about" class="mobile-nav-link">About</a>
+					<div class="mobile-nav-actions">
+													<a href="/contact-us" class="mobile-contact-button">Contact Us</a>
+					</div>
+				</div>
+			</nav>
+		</div>
+	</header>
+
+	<main class="orders-page">
+		<section class="search-card" aria-labelledby="orders-title">
+			<h1 id="orders-title">Track Your Orders</h1>
+			<p>Enter the email address you used during checkout to view your order history, payment status, and UTR details. If you recently submitted a payment, please allow a few minutes for verification.</p>
+
+			<form id="order-search-form" class="order-search-form" novalidate>
+				<label for="order-email">Email address</label>
+				<input type="email" id="order-email" name="email" placeholder="you@example.com" autocomplete="email" required>
+				<button type="submit" class="search-button" id="search-button">Search Orders</button>
+			</form>
+
+			<p id="status-message" class="status-message"></p>
+		</section>
+
+		<section id="orders-results" class="orders-results" aria-live="polite">
+			<div class="empty-state" id="orders-empty">
+				<div class="empty-icon" aria-hidden="true">📬</div>
+				<h2>Ready when you are</h2>
+				<p>Use the form above to load your TechMedic orders. We will show verification status, UTRs, and item details here.</p>
+			</div>
+		</section>
+
+		<a href="/" class="back-home">⟵ Back to Home</a>
+	</main>
+
+	<%- include('partials/cart-drawer') %>
+
+	<script>
+		(function() {
+			const mobileMenuButton = document.getElementById('mobile-menu-button');
+			const mobileNav = document.getElementById('mobile-nav');
+
+			if (mobileMenuButton && mobileNav) {
+				mobileMenuButton.addEventListener('click', function() {
+					mobileNav.classList.toggle('open');
+				});
+
+				document.addEventListener('click', function(event) {
+					const isClickInside = mobileNav.contains(event.target) || mobileMenuButton.contains(event.target);
+					if (!isClickInside) {
+						mobileNav.classList.remove('open');
+					}
+				});
+			}
+
+			const form = document.getElementById('order-search-form');
+			const emailInput = document.getElementById('order-email');
+			const statusMessage = document.getElementById('status-message');
+			const searchButton = document.getElementById('search-button');
+			const resultsContainer = document.getElementById('orders-results');
+
+			const statusModifiers = ['status-info', 'status-success', 'status-warning', 'status-error', 'status-loading'];
+			const currencyFormatter = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 });
+			const dateFormatter = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+
+			function escapeHtml(value) {
+				if (value === undefined || value === null) {
+					return '';
+				}
+				return String(value)
+					.replace(/&/g, '&amp;')
+					.replace(/</g, '&lt;')
+					.replace(/>/g, '&gt;')
+					.replace(/"/g, '&quot;')
+					.replace(/'/g, '&#39;');
+			}
+
+			function formatCurrency(value) {
+				const amount = Number(value);
+				if (Number.isNaN(amount)) {
+					return '₹0.00';
+				}
+				return currencyFormatter.format(amount);
+			}
+
+			function formatDate(value) {
+				if (!value) {
+					return 'Not available';
+				}
+				const parsed = new Date(value);
+				if (Number.isNaN(parsed.getTime())) {
+					return escapeHtml(value);
+				}
+				return dateFormatter.format(parsed);
+			}
+
+			function showStatus(message, type) {
+				if (!statusMessage) return;
+				statusMessage.textContent = message || '';
+				statusMessage.classList.remove('active');
+				statusModifiers.forEach(cls => statusMessage.classList.remove(cls));
+
+				if (message) {
+					statusMessage.classList.add('active');
+					if (type && statusModifiers.includes('status-' + type)) {
+						statusMessage.classList.add('status-' + type);
+					} else if (type) {
+						statusMessage.classList.add('status-' + type);
+					} else {
+						statusMessage.classList.add('status-info');
+					}
+				}
+			}
+
+			function setResultsEmpty(title, description) {
+				if (!resultsContainer) return;
+				resultsContainer.innerHTML = [
+					'<div class="empty-state">',
+					'  <div class="empty-icon" aria-hidden="true">🔍</div>',
+					'  <h2>' + escapeHtml(title || 'No orders found') + '</h2>',
+					'  <p>' + escapeHtml(description || 'Double-check your email address or try another one.') + '</p>',
+					'</div>'
+				].join('');
+			}
+
+			function buildOrderCard(order) {
+				const orderId = order && (order.orderId || order.id) ? order.orderId || order.id : 'Unknown';
+				const customer = order && order.customerInfo ? order.customerInfo : {};
+				// Prefer firstName/lastName (checkout form) -> full name field -> email -> fallback
+				const customerName = (customer && (customer.firstName || customer.lastName))
+					? `${customer.firstName || ''} ${customer.lastName || ''}`.trim()
+					: (customer && customer.name ? customer.name : (customer && customer.email ? customer.email : 'Not provided'));
+				const customerEmail = customer && customer.email ? customer.email : 'Not provided';
+				const rawStatus = order && order.status ? String(order.status) : '';
+				const rawPaymentStatus = order && order.paymentStatus ? String(order.paymentStatus) : '';
+				const normalizedStatus = rawStatus.toLowerCase();
+				const normalizedPayment = rawPaymentStatus.toLowerCase();
+				const verified = normalizedStatus === 'confirmed' || normalizedPayment === 'completed';
+				const statusLabel = verified ? 'Verified' : 'Pending Verification';
+				const statusClass = verified ? 'status-confirmed' : 'status-pending';
+				const paymentLabel = rawPaymentStatus ? rawPaymentStatus.replace(/_/g, ' ') : 'Payment status unavailable';
+				const paymentClass = 'status-payment';
+				const utrValue = order && order.utr ? order.utr : (verified ? 'Confirmed by admin' : 'Awaiting verification');
+				const paymentMethod = order && order.paymentMethod ? order.paymentMethod.replace(/-/g, ' ') : 'Not recorded';
+				const subtotal = order && order.subtotal != null ? order.subtotal : null;
+				const shipping = order && order.shipping != null ? order.shipping : null;
+				const total = order && order.total != null ? order.total : subtotal;
+
+				const items = Array.isArray(order && order.products) ? order.products : [];
+				const itemsMarkup = items.length > 0 ? items.map(function(item) {
+					const name = item && item.name ? item.name : 'Item';
+					const qty = Number(item && item.quantity != null ? item.quantity : 1);
+					const unitPrice = Number(item && item.price != null ? item.price : 0);
+					const lineTotal = qty * unitPrice;
+					return [
+						'<li class="order-item-line">',
+						'  <span class="item-name">' + escapeHtml(name) + '</span>',
+						'  <span class="item-qty">Qty: ' + escapeHtml(qty) + '</span>',
+						'  <span class="item-amount">' + escapeHtml(formatCurrency(lineTotal)) + '</span>',
+						'</li>'
+					].join('');
+				}).join('') : '<li class="order-item-line">No products recorded for this order.</li>';
+
+				const note = verified
+					? 'This order has been verified. Thank you for shopping with TechMedic.'
+					: 'Our team is reviewing your payment details. We will confirm this order shortly.';
+
+				return [
+					'<article class="order-card">',
+					'  <header class="order-card-header">',
+					'    <div>',
+					'      <span class="order-meta label">Order ID</span>',
+					'      <div class="order-id">' + escapeHtml(orderId) + '</div>',
+					'    </div>',
+					'    <div class="status-group">',
+					'      <span class="status-badge ' + statusClass + '">' + escapeHtml(statusLabel) + '</span>',
+					'      <span class="status-badge ' + paymentClass + '">' + escapeHtml(paymentLabel) + '</span>',
+					'    </div>',
+					'  </header>',
+					'  <section class="order-meta-grid">',
+					'    <div class="order-meta">',
+					'      <span class="label">Placed on</span>',
+					'      <span class="value">' + escapeHtml(formatDate(order ? order.date : '')) + '</span>',
+					'    </div>',
+					'    <div class="order-meta">',
+					'      <span class="label">Customer</span>',
+					'      <span class="value">' + escapeHtml(customerName) + '</span>',
+					'    </div>',
+					'    <div class="order-meta">',
+					'      <span class="label">Email</span>',
+					'      <span class="value">' + escapeHtml(customerEmail) + '</span>',
+					'    </div>',
+					'    <div class="order-meta">',
+					'      <span class="label">Payment Method</span>',
+					'      <span class="value">' + escapeHtml(paymentMethod) + '</span>',
+					'    </div>',
+					'    <div class="order-meta">',
+					'      <span class="label">UTR / Reference</span>',
+					'      <span class="value">' + escapeHtml(utrValue) + '</span>',
+					'    </div>',
+					'    <div class="order-meta">',
+					'      <span class="label">Verification</span>',
+					'      <span class="value">' + escapeHtml(statusLabel) + '</span>',
+					'    </div>',
+					'  </section>',
+					'  <section class="order-summary">',
+					'    <div class="summary-line"><span>Subtotal</span><strong>' + escapeHtml(subtotal != null ? formatCurrency(subtotal) : '—') + '</strong></div>',
+					'    <div class="summary-line"><span>Shipping</span><strong>' + escapeHtml(shipping != null ? formatCurrency(shipping) : '—') + '</strong></div>',
+					'    <div class="summary-line"><span>Total</span><strong>' + escapeHtml(total != null ? formatCurrency(total) : '—') + '</strong></div>',
+					'  </section>',
+					'  <div class="order-note">' + escapeHtml(note) + '</div>',
+					'  <section class="order-products">',
+					'    <h3>Items</h3>',
+					'    <ul>' + itemsMarkup + '</ul>',
+					'  </section>',
+					'</article>'
+				].join('');
+			}
+
+			async function fetchOrders(email) {
+				const response = await fetch('/orders?email=' + encodeURIComponent(email));
+				const data = await response.json().catch(function() { return {}; });
+
+				if (!response.ok) {
+					const errorMessage = data && data.error ? data.error : 'Unable to fetch orders. Please try again later.';
+					throw new Error(errorMessage);
+				}
+
+				if (Array.isArray(data)) {
+					return data;
+				}
+
+				if (data && Array.isArray(data.orders)) {
+					return data.orders;
+				}
+
+				return [];
+			}
+
+			async function handleSubmit(event) {
+				event.preventDefault();
+				if (!emailInput) return;
+
+				const email = emailInput.value.trim();
+				if (!email) {
+					showStatus('Please enter the email you used at checkout.', 'warning');
+					return;
+				}
+
+				showStatus('Searching for your orders...', 'loading');
+				if (searchButton) {
+					searchButton.setAttribute('aria-busy', 'true');
+				}
+
+				try {
+					const orders = await fetchOrders(email);
+					if (!orders || orders.length === 0) {
+						setResultsEmpty('No orders found', 'We could not find any orders for ' + email + '. Double-check the spelling or try another email.');
+						showStatus('No orders found for that email address.', 'warning');
+						return;
+					}
+
+					const markup = orders.map(buildOrderCard).join('');
+					resultsContainer.innerHTML = markup;
+					const label = orders.length === 1 ? 'order' : 'orders';
+					showStatus('Loaded ' + orders.length + ' ' + label + ' for ' + email + '.', 'success');
+				} catch (error) {
+					setResultsEmpty('Something went wrong', error.message || 'Unexpected error. Please try again later.');
+					showStatus(error.message || 'Unable to fetch orders.', 'error');
+				} finally {
+					if (searchButton) {
+						searchButton.removeAttribute('aria-busy');
+					}
+				}
+			}
+
+			if (form) {
+				form.addEventListener('submit', handleSubmit);
+			}
+
+			showStatus('Enter the email you used at checkout to load your orders.', 'info');
+		})();
+	</script>
+</body>
+</html>

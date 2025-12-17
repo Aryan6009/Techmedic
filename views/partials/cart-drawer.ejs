@@ -1,0 +1,201 @@
+<!-- Shared cart drawer partial -->
+<aside id="cart-drawer" aria-hidden="true">
+  <div class="cart-backdrop" id="cart-backdrop"></div>
+  <div class="cart-panel">
+    <header class="cart-header">
+      <h3>Your Cart</h3>
+      <button id="close-cart" aria-label="Close cart">✕</button>
+    </header>
+
+    <div id="cart-drawer-items" class="cart-drawer-items" aria-live="polite">
+      <!-- items rendered here -->
+    </div>
+
+    <div class="cart-drawer-footer">
+      <div id="cart-drawer-totals" class="cart-totals"></div>
+      <div class="cart-actions">
+        <a href="/products.html" id="start-shopping" class="drawer-btn drawer-secondary">Start Shopping</a>
+        <a href="/checkout" id="goto-checkout" class="drawer-btn drawer-primary">Go to Checkout</a>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<style>
+  /* Cart drawer styles shared across pages */
+  #cart-drawer { position: fixed; inset: 0; pointer-events: none; z-index: 120; }
+  .cart-backdrop { position: absolute; inset:0; background:rgba(0,0,0,0.4); opacity:0; transition:opacity .2s; }
+  .cart-panel { position:absolute; right:0; top:0; width:360px; height:100vh; background:#fff; box-shadow:-8px 0 30px rgba(0,0,0,0.12); transform:translateX(100%); transition:transform .24s; display:flex; flex-direction:column; pointer-events:auto; }
+  #cart-drawer[aria-hidden="false"] .cart-backdrop { opacity:1; }
+  #cart-drawer[aria-hidden="false"] .cart-panel { transform:translateX(0); }
+  .cart-header{ display:flex; align-items:center; justify-content:space-between; padding:14px 16px; border-bottom:1px solid #eee; }
+  .cart-drawer-items{ padding:12px 16px; overflow:auto; flex:1 }
+  .cart-item{ display:flex; gap:8px; align-items:center; padding:8px 0; border-bottom:1px solid #f1f1f1 }
+  .cart-item .controls { display:flex; align-items:center; gap:8px; }
+  .qty-btn { width:34px; height:34px; border-radius:999px; border:1px solid #e5e7eb; background:white; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; transition:all .12s; }
+  .qty-btn:hover { background:#f3f4f6; transform:translateY(-1px); }
+  .qty-btn:active { transform:translateY(0); }
+  .qty-btn[aria-disabled="true"] { opacity:0.5; cursor:not-allowed; }
+  .qty-display { min-width:28px; text-align:center; font-weight:600; }
+  .cart-item .remove { background:transparent; border:1px solid #f3f4f6; padding:6px 8px; border-radius:6px; cursor:pointer; }
+  .cart-totals { font-size:14px; line-height:1.4; }
+  .cart-totals div { margin-bottom:6px; }
+  .cart-item .meta{ flex:1 }
+  .cart-drawer-footer{ padding:12px 16px; border-top:1px solid #eee }
+  .cart-actions { margin-top:12px; display:flex; gap:10px; }
+  .drawer-btn {
+    flex:1 1 0;
+    text-align:center;
+    padding:10px 12px;
+    border-radius:8px;
+    font-weight:600;
+    text-decoration:none;
+    transition:transform .12s ease, box-shadow .12s ease;
+  }
+  .drawer-primary {
+    background: linear-gradient(135deg,#10b981,#059669);
+    color:#fff;
+    box-shadow:0 8px 20px rgba(16,185,129,0.18);
+  }
+  .drawer-secondary {
+    background: linear-gradient(135deg,#2563eb,#1d4ed8);
+    color:#fff;
+    box-shadow:0 8px 20px rgba(37,99,235,0.18);
+  }
+  .drawer-btn:hover { transform:translateY(-1px); box-shadow:0 12px 26px rgba(15,23,42,0.12); }
+  .drawer-btn:active { transform:translateY(0); }
+</style>
+
+<script>
+  // Shared cart drawer JS (global functions)
+  const cartDrawer = document.getElementById('cart-drawer');
+  const cartBackdrop = document.getElementById('cart-backdrop');
+  const closeCartBtn = document.getElementById('close-cart');
+
+  function openCart() { cartDrawer && cartDrawer.setAttribute('aria-hidden','false'); }
+  function closeCart() { cartDrawer && cartDrawer.setAttribute('aria-hidden','true'); }
+
+  if (cartBackdrop) cartBackdrop.addEventListener('click', closeCart);
+  if (closeCartBtn) closeCartBtn.addEventListener('click', closeCart);
+
+  // Safe getters/setters
+  function getCart() { try { return JSON.parse(localStorage.getItem('cart') || '[]'); } catch(e){ return []; } }
+  function setCart(c) { localStorage.setItem('cart', JSON.stringify(c)); }
+
+  function updateCartCount(){
+    const cart = getCart();
+    const count = cart.reduce((s, it) => s + (Number(it.quantity) || 0), 0);
+    const cartEl = document.getElementById('cart-count');
+    const mobileEl = document.getElementById('mobile-cart-count');
+    if (cartEl) cartEl.textContent = count;
+    if (mobileEl) mobileEl.textContent = count;
+    if (cartEl && mobileEl) {
+      if (count > 0) { cartEl.style.display = 'flex'; mobileEl.style.display = 'flex'; }
+      else { cartEl.style.display = 'none'; mobileEl.style.display = 'none'; }
+    }
+  }
+
+  function renderCartDrawer(){
+    const items = getCart();
+    const container = document.getElementById('cart-drawer-items');
+    const totals = document.getElementById('cart-drawer-totals');
+    if(!container) return;
+    container.innerHTML = '';
+    if (!items || items.length === 0) {
+      container.innerHTML = '<div style="padding:16px">Your cart is empty</div>';
+      totals && (totals.innerHTML = '');
+      updateCartCount();
+      return;
+    }
+    let subtotal = 0;
+    items.forEach((it, idx)=>{
+      subtotal += it.price * it.quantity;
+      const div = document.createElement('div');
+      div.className = 'cart-item';
+      div.innerHTML = `
+        <div class="meta">
+          <div style="font-weight:600">${it.name}</div>
+          <div style="color:#666; font-size:13px">₹${it.price} x ${it.quantity}</div>
+        </div>
+        <div class="controls">
+          <button data-idx="${idx}" class="qty-btn decrease" aria-label="Decrease quantity" aria-disabled="${it.quantity<=1}">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+          <div class="qty-display" aria-live="polite">${it.quantity}</div>
+          <button data-idx="${idx}" class="qty-btn increase" aria-label="Increase quantity">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+          <button data-idx="${idx}" class="remove" style="margin-left:8px" aria-label="Remove item">Remove</button>
+        </div>
+      `;
+      container.appendChild(div);
+    });
+    const shipping = subtotal > 0 ? 70 : 0;
+    const total = subtotal + shipping;
+    totals && (totals.innerHTML = `
+      <div>Subtotal: ₹${subtotal}</div>
+      <div>Shipping: ₹${shipping}</div>
+      <div style="font-weight:700; margin-top:8px">Total: ₹${total}</div>
+    `);
+
+    // attach handlers
+    container.querySelectorAll('.decrease').forEach(btn=> btn.addEventListener('click', e=>{
+      const i = Number(e.currentTarget.dataset.idx);
+      const c = getCart();
+      if (c[i] && c[i].quantity > 1) {
+        c[i].quantity--;
+        setCart(c);
+        renderCartDrawer();
+        updateCartCount();
+      }
+    }));
+    container.querySelectorAll('.increase').forEach(btn=> btn.addEventListener('click', async e=>{
+      const i = Number(e.currentTarget.dataset.idx);
+      const c = getCart();
+      if (!c[i]) return;
+      const id = c[i].id || c[i].productId;
+      // fetch latest product info from server for availability
+      try {
+        const res = await fetch(`/products/${encodeURIComponent(id)}`);
+        if (res.ok) {
+          const prod = await res.json();
+          const available = typeof prod.quantity === 'number' ? Number(prod.quantity) : (prod.inStock ? 1 : 0);
+          if (available <= c[i].quantity) {
+            try { alert('Cannot increase beyond available stock'); } catch(e){}
+            return;
+          }
+        }
+      } catch (err) {
+        // if fetch fails we still allow local increase (best-effort)
+        console.warn('Failed to fetch product for availability check', err);
+      }
+      c[i].quantity++;
+      setCart(c);
+      renderCartDrawer();
+      updateCartCount();
+    }));
+    container.querySelectorAll('.remove').forEach(btn=> btn.addEventListener('click', e=>{
+      const i = Number(e.currentTarget.dataset.idx);
+      const c = getCart();
+      if (typeof i === 'number') {
+        c.splice(i,1);
+        setCart(c);
+        renderCartDrawer();
+        updateCartCount();
+      }
+    }));
+
+    updateCartCount();
+  }
+
+  // Initialize drawer on DOM ready
+  document.addEventListener('DOMContentLoaded', function() {
+    renderCartDrawer();
+    updateCartCount();
+    // wire navbar cart buttons if present
+    const cartBtn = document.getElementById('cart-button');
+    const mobileCartBtn = document.getElementById('mobile-cart-button');
+    if (cartBtn) cartBtn.addEventListener('click', function(e){ e.preventDefault(); openCart(); });
+    if (mobileCartBtn) mobileCartBtn.addEventListener('click', function(e){ e.preventDefault(); openCart(); });
+  });
+</script>

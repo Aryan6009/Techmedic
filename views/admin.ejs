@@ -1,0 +1,536 @@
+<div id="admin-panel">
+  <style>
+    .admin-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+      font-family: Arial, sans-serif;
+    }
+    .admin-tabs {
+      display: flex;
+      margin-bottom: 20px;
+      border-bottom: 1px solid #ddd;
+    }
+    .admin-tab {
+      padding: 10px 20px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      border-bottom: none;
+      margin-right: 5px;
+      border-radius: 4px 4px 0 0;
+    }
+    .admin-tab.active {
+      background-color: #f5f5f5;
+      border-color: #ddd;
+    }
+    .admin-content {
+      display: none;
+    }
+    .admin-content.active {
+      display: block;
+    }
+    .form-group {
+      margin-bottom: 15px;
+    }
+    .form-label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: bold;
+    }
+    .form-input, .form-textarea, .form-select {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 16px;
+    }
+    .form-textarea {
+      height: 100px;
+      resize: vertical;
+    }
+    .form-row {
+      display: flex;
+      gap: 15px;
+    }
+    .form-row .form-group {
+      flex: 1;
+    }
+    .submit-btn {
+      padding: 10px 20px;
+      background-color: #3498db;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .products-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+    .products-table th, .products-table td {
+      border: 1px solid #ddd;
+      padding: 10px;
+      text-align: left;
+    }
+    .products-table th {
+      background-color: #f5f5f5;
+    }
+    .action-btn {
+      padding: 5px 10px;
+      margin-right: 5px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .edit-btn {
+      background-color: #f39c12;
+      color: white;
+    }
+    .delete-btn {
+      background-color: #e74c3c;
+      color: white;
+    }
+    .verify-btn {
+      background-color: #2ecc71;
+      color: white;
+    }
+    .verify-btn[disabled] {
+      background-color: #9ca3af;
+      cursor: not-allowed;
+    }
+    .orders-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+    .orders-table th, .orders-table td {
+      border: 1px solid #ddd;
+      padding: 10px;
+      text-align: left;
+    }
+    .orders-table th {
+      background-color: #f5f5f5;
+    }
+  </style>
+
+  <div class="admin-container">
+    <h2>Admin Panel</h2>
+    
+    <div class="admin-tabs">
+      <div class="admin-tab active" onclick="switchTab('products')">Products</div>
+      <div class="admin-tab" onclick="switchTab('orders')">Orders</div>
+    </div>
+    <form action="/admin-logout" method="GET" style="text-align:right;">
+  <button type="submit"
+    style="padding:8px 14px; background:#d9534f; color:#fff; border:none; border-radius:4px; cursor:pointer;">
+    Logout
+  </button>
+</form>
+
+    <div id="products-tab" class="admin-content active">
+      <h3>Add New Product</h3>
+      
+      <form id="add-product-form">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Product Name</label>
+            <input type="text" class="form-input" id="product-name" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Category</label>
+            <select class="form-select" id="product-category" required>
+              <option value="">Select Category</option>
+              <option value="Audio IC">Audio IC</option>
+              <option value="Timer IC">Timer IC</option>
+              <option value="Microcontroller">Microcontroller</option>
+              <option value="Transistor">Transistor</option>
+              <option value="Resistor">Resistor</option>
+              <option value="Capacitor">Capacitor</option>
+            </select>
+          </div>
+        </div>
+        
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Price (₹)</label>
+            <input type="number" class="form-input" id="product-price" min="0" step="0.01" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Image URL</label>
+            <input type="text" id="product-image" name="imageURL" class="form-input" placeholder="Paste image URL">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Availability</label>
+            <select class="form-select" id="product-in-stock" required>
+              <option value="true">In Stock</option>
+              <option value="false">Out of Stock</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Quantity</label>
+            <input type="number" class="form-input" id="product-quantity" min="0" step="1" value="1" required>
+          </div>
+        </div>
+        
+        <div class="form-group">
+          <label class="form-label">Description</label>
+          <textarea class="form-textarea" id="product-description" required></textarea>
+        </div>
+        
+        <div class="form-group">
+          <label class="form-label">Features (comma separated)</label>
+          <input type="text" class="form-input" id="product-features" placeholder="Audio IC, 14 Pins, H-plus" required>
+        </div>
+        
+        <button type="submit" class="submit-btn">Add Product</button>
+      </form>
+      
+      <h3 style="margin-top: 30px;">Product List</h3>
+      <table class="products-table" id="products-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Category</th>
+            <th>Price</th>
+            <th>Availability</th>
+            <th>Quantity</th>
+            <th>Features</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="products-list">
+          <!-- Products will be dynamically loaded here -->
+        </tbody>
+      </table>
+    </div>
+    
+    <div id="orders-tab" class="admin-content">
+      <h3>Order Management</h3>
+      <table class="orders-table" id="orders-table">
+        <thead>
+          <tr>
+            <th>Order ID</th>
+            <th>UTR / Ref</th>
+            <th>Customer</th>
+            <th>Products</th>
+            <th>Total</th>
+            <th>Payment Method</th>
+            <th>Status</th>
+            <th>Date</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="orders-list">
+          <!-- Orders will be dynamically loaded here -->
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    function switchTab(tabName) {
+      // Hide all tabs
+      document.querySelectorAll('.admin-content').forEach(tab => {
+        tab.classList.remove('active');
+      });
+      
+      // Remove active class from all tab buttons
+      document.querySelectorAll('.admin-tab').forEach(tab => {
+        tab.classList.remove('active');
+      });
+      
+      // Show selected tab
+      document.getElementById(`${tabName}-tab`).classList.add('active');
+      
+      // Add active class to clicked tab button
+      event.currentTarget.classList.add('active');
+      
+      // Load data for the selected tab
+      if (tabName === 'products') {
+        loadProducts();
+      } else if (tabName === 'orders') {
+        loadOrders();
+      }
+    }
+    
+    async function loadProducts() {
+      try {
+        const res = await fetch('/products');
+        if (!res.ok) throw new Error('Failed to fetch products');
+        const products = await res.json();
+
+        const productsList = document.getElementById('products-list');
+        productsList.innerHTML = '';
+
+        products.forEach(product => {
+          const row = document.createElement('tr');
+          row.innerHTML = `
+            <td>${product.id}</td>
+            <td>${product.name}</td>
+            <td>${product.category}</td>
+            <td>₹${product.price}</td>
+            <td>${product.inStock === false ? 'Out of Stock' : 'In Stock'}</td>
+            <td>${typeof product.quantity === 'number' ? product.quantity : '—'}</td>
+            <td>${product.features || ''}</td>
+            <td>
+              <button class="action-btn edit-btn" onclick="editProduct(${product.id})">Edit</button>
+              <button class="action-btn delete-btn" onclick="deleteProduct(${product.id})">Delete</button>
+            </td>
+          `;
+          productsList.appendChild(row);
+        });
+      } catch (err) {
+        console.error(err);
+        const productsList = document.getElementById('products-list');
+        productsList.innerHTML = `<tr><td colspan="7" style="text-align:center">Unable to load products</td></tr>`;
+      }
+    }
+    
+    async function loadOrders() {
+      const ordersList = document.getElementById('orders-list');
+      if (!ordersList) return;
+
+  ordersList.innerHTML = `<tr><td colspan="9" style="text-align:center">Loading orders...</td></tr>`;
+
+      try {
+        const res = await fetch('/admin/orders');
+        if (!res.ok) throw new Error('Failed to fetch orders');
+        const orders = await res.json();
+
+        if (!Array.isArray(orders) || orders.length === 0) {
+          ordersList.innerHTML = `<tr><td colspan="9" style="text-align:center">No orders found</td></tr>`;
+          return;
+        }
+
+        ordersList.innerHTML = '';
+
+        const formatLabel = (value, fallback = '—') => {
+          if (value === undefined || value === null || value === '') return fallback;
+          const text = String(value).replace(/[-_]/g, ' ');
+          const compact = text.trim().toUpperCase();
+          if (compact === 'COD' || compact === 'UPI') return compact;
+          if (compact === 'MANUAL UPI') return 'Manual UPI';
+          return text.replace(/\b\w/g, char => char.toUpperCase());
+        };
+
+        orders.forEach(order => {
+          const productNames = (order.products || []).map(p => `${p.name} (x${p.quantity || 1})`).join(', ') || '—';
+          const subtotal = (order.products || []).reduce((sum, item) => sum + ((Number(item.price) || 0) * (Number(item.quantity) || 1)), 0);
+          const shipping = typeof order.shipping === 'number' ? order.shipping : (subtotal > 0 ? 70 : 0);
+          const totalValue = Number(order.total);
+          const total = Number.isFinite(totalValue) ? totalValue : subtotal + shipping;
+          const customer = order.customerInfo || {};
+          const customerName = `${customer.firstName || ''} ${customer.lastName || ''}`.trim() || '—';
+          const customerEmail = customer.email ? customer.email : '';
+          const paymentMethod = formatLabel(order.paymentMethod, 'Manual Upi');
+          const statusText = formatLabel(order.status, 'Under Verification');
+          const paymentStatusText = formatLabel(order.paymentStatus, 'Pending Verification');
+          const placedOn = order.date ? new Date(order.date).toLocaleString() : '—';
+          const utr = order.utr || order.payment_id || order.transactionRef || '—';
+          const orderId = order.orderId || order.id || '';
+          const isVerified = (order.status && order.status.toLowerCase() === 'confirmed') || (order.paymentStatus && order.paymentStatus.toLowerCase() === 'completed');
+          const canVerify = Boolean(orderId) && !isVerified;
+
+          const row = document.createElement('tr');
+          row.innerHTML = `
+            <td>${orderId || '—'}</td>
+            <td>${utr}</td>
+            <td>
+              <div>${customerName}</div>
+              ${customerEmail ? `<div style="font-size:12px;color:#555;">${customerEmail}</div>` : ''}
+            </td>
+            <td>${productNames}</td>
+            <td>₹${Number(total).toLocaleString('en-IN')}</td>
+            <td>${paymentMethod}</td>
+            <td>
+              <div>${statusText}</div>
+              <div style="font-size:12px;color:#555;">Payment: ${paymentStatusText}</div>
+            </td>
+            <td>${placedOn}</td>
+            <td>
+                <button class="action-btn verify-btn" data-order-id="${orderId}" ${canVerify ? '' : 'disabled'}>${isVerified ? 'Verified' : 'Verify'}</button>
+                <button class="action-btn delete-order-btn delete-btn" data-order-id="${orderId}">Delete</button>
+            </td>
+          `;
+          ordersList.appendChild(row);
+        });
+      } catch (err) {
+        console.error(err);
+  ordersList.innerHTML = `<tr><td colspan="9" style="text-align:center">Unable to load orders</td></tr>`;
+      }
+    }
+    
+    // Handle form submission for adding/updating products
+    document.getElementById('add-product-form').addEventListener('submit', async function(e) {
+      e.preventDefault();
+
+      const form = e.currentTarget;
+      const editingId = form.dataset.editing;
+
+        const payload = {
+        name: document.getElementById('product-name').value,
+        category: document.getElementById('product-category').value,
+        price: parseFloat(document.getElementById('product-price').value),
+        description: document.getElementById('product-description').value,
+        imageURL: document.getElementById('product-image').value || 'placeholder.svg',
+        features: document.getElementById('product-features').value,
+        inStock: document.getElementById('product-in-stock').value === 'true',
+        quantity: parseInt(document.getElementById('product-quantity').value || '0')
+      };
+
+      try {
+        let res;
+        if (editingId) {
+          res = await fetch(`/admin/products/${editingId}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+        } else {
+          res = await fetch('/admin/products', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+        }
+
+        if (!res.ok) throw new Error('Failed to save product');
+
+        // Reset form and editing state
+        form.reset();
+        delete form.dataset.editing;
+        form.querySelector('button[type="submit"]').textContent = 'Add Product';
+
+        // Reload products list
+        await loadProducts();
+        alert(editingId ? 'Product updated successfully!' : 'Product added successfully!');
+      } catch (err) {
+        console.error(err);
+        alert('There was an error saving the product. Check console for details.');
+      }
+    });
+    
+    async function editProduct(productId) {
+      try {
+        const res = await fetch(`/products/${productId}`);
+        if (!res.ok) throw new Error('Product not found');
+        const product = await res.json();
+
+        // Populate form with product data
+        document.getElementById('product-name').value = product.name;
+        document.getElementById('product-category').value = product.category;
+        document.getElementById('product-price').value = product.price;
+        document.getElementById('product-description').value = product.description;
+        document.getElementById('product-image').value = product.imageURL;
+        document.getElementById('product-features').value = product.features;
+      document.getElementById('product-in-stock').value = product.inStock === false ? 'false' : 'true';
+      document.getElementById('product-quantity').value = (typeof product.quantity === 'number') ? product.quantity : '';
+
+        // Change form to edit mode
+        const form = document.getElementById('add-product-form');
+        form.dataset.editing = productId;
+        form.querySelector('button[type="submit"]').textContent = 'Update Product';
+
+        // Scroll to form
+        form.scrollIntoView();
+      } catch (err) {
+        console.error(err);
+        alert('Unable to load product for editing.');
+      }
+    }
+    
+    async function deleteProduct(productId) {
+      if (!confirm('Are you sure you want to delete this product?')) return;
+      try {
+        const res = await fetch(`/admin/products/${productId}`, { method: 'DELETE' });
+        if (!res.ok) throw new Error('Failed to delete');
+        await loadProducts();
+        alert('Product deleted successfully!');
+      } catch (err) {
+        console.error(err);
+        alert('Unable to delete product.');
+      }
+    }
+    
+    async function verifyOrder(orderId, button) {
+      if (!orderId) return;
+      if (!confirm('Mark this order as verified?')) return;
+
+      const originalText = button.textContent;
+      button.disabled = true;
+      button.textContent = 'Verifying...';
+
+      try {
+        const res = await fetch(`/admin/orders/${encodeURIComponent(orderId)}/verify`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' }
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to verify order');
+        alert('Order verified successfully');
+        await loadOrders();
+      } catch (err) {
+        console.error(err);
+        alert('Unable to verify order: ' + err.message);
+        button.disabled = false;
+        button.textContent = originalText;
+      }
+    }
+    
+    // Initialize admin panel
+    document.addEventListener('DOMContentLoaded', function() {
+      loadProducts();
+
+      const ordersTable = document.getElementById('orders-table');
+      if (ordersTable) {
+        // delegated handler for verify and delete actions
+        ordersTable.addEventListener('click', function(e) {
+          const verifyBtn = e.target.closest('.verify-btn');
+          if (verifyBtn) {
+            const orderId = verifyBtn.dataset.orderId;
+            verifyOrder(orderId, verifyBtn);
+            return;
+          }
+
+          const delBtn = e.target.closest('.delete-order-btn');
+          if (delBtn) {
+            const orderId = delBtn.dataset.orderId;
+            deleteOrder(orderId, delBtn);
+            return;
+          }
+        });
+      }
+    });
+
+    async function deleteOrder(orderId, button) {
+      if (!orderId) return;
+      if (!confirm('Are you sure you want to delete this order? This action cannot be undone.')) return;
+
+      const originalText = button.textContent;
+      button.disabled = true;
+      button.textContent = 'Deleting...';
+
+      try {
+        const res = await fetch(`/admin/orders/${encodeURIComponent(orderId)}`, { method: 'DELETE' });
+        if (!res.ok) {
+          const data = await res.json().catch(()=>({}));
+          throw new Error(data.error || 'Failed to delete order');
+        }
+        alert('Order deleted successfully');
+        await loadOrders();
+      } catch (err) {
+        console.error(err);
+        alert('Unable to delete order: ' + (err.message || 'unknown error'));
+        button.disabled = false;
+        button.textContent = originalText;
+      }
+    }
+  </script>
+</div>
+<footer style="text-align:center;padding:16px 0;background:#f8fafc;">
+  &copy; 2024 Techmedic Electronics. All rights reserved.
+
+</footer>

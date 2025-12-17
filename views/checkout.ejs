@@ -1,0 +1,1280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TechMedic Electronics Navbar</title>
+    <style>
+
+        :root {
+            --navbar-height: 64px; /* Adjust this value if your navbar height changes */
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background: #f8fafc;
+            min-height: 100vh;
+            padding-top: var(--navbar-height); /* Keep content starting right under navbar */
+        }
+        
+        .navbar {
+            background: rgba(255, 255, 255, 0.85); /* Reduced opacity */
+            backdrop-filter: blur(8px);
+            border-bottom: 1px solid #e5e7eb;
+            position: fixed; /* Fixed position to stay at top */
+            top: 0;
+            left: 0;
+            width: 100%;
+            z-index: 100;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+        
+        .navbar-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 1rem;
+        }
+        
+        .navbar-content {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+        }
+        
+        .logo:hover {
+            transform: translateY(-2px);
+        }
+        
+        .logo-text {
+            font-size: 1.25rem;
+            font-weight: bold;
+        }
+        
+        .logo-gradient {
+            background: linear-gradient(135deg, #2563eb, #8b5cf6, #f59e0b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            background-size: 200% 200%;
+            animation: gradientShift 3s ease infinite;
+        }
+        
+        @keyframes gradientShift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+        
+        .logo-dark {
+            color: #1f2937;
+        }
+        
+        .desktop-nav {
+            display: none;
+            align-items: center;
+            gap: 2rem;
+        }
+        
+        .nav-link {
+            color: #1f2937;
+            text-decoration: none;
+            font-weight: 500;
+            position: relative;
+            padding: 0.5rem 0;
+            transition: color 0.3s ease;
+        }
+        
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 2px;
+            bottom: 0;
+            left: 50%;
+            background: linear-gradient(90deg, #2563eb, #8b5cf6);
+            transition: all 0.3s ease;
+            transform: translateX(-50%);
+            border-radius: 2px;
+        }
+        
+        .nav-link:hover {
+            color: #2563eb;
+        }
+        
+        .nav-link:hover::after {
+            width: 100%;
+        }
+        
+        .desktop-actions {
+            display: none;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .cart-button {
+            position: relative;
+            padding: 0.5rem;
+            color: #1f2937;
+            background: none;
+            border: none;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+        
+        .cart-button:hover {
+            color: #2563eb;
+            background: rgba(37, 99, 235, 0.1);
+            transform: translateY(-2px);
+        }
+        
+        .cart-count {
+            position: absolute;
+            top: -0.25rem;
+            right: -0.25rem;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 0 0.5rem;
+            font-size: 0.75rem;
+            font-weight: bold;
+            color: white;
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            border-radius: 9999px;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        
+        .contact-button {
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            color: white;
+            padding: 0.5rem 1.5rem;
+            border-radius: 8px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+        }
+        
+        .contact-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(37, 99, 235, 0.4);
+        }
+        
+        .mobile-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .mobile-cart-button {
+            position: relative;
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 0.5rem;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+        
+        .mobile-cart-button:hover {
+            background: rgba(37, 99, 235, 0.1);
+            transform: translateY(-1px);
+        }
+        
+        .mobile-cart-count {
+            position: absolute;
+            top: -0.25rem;
+            right: -0.25rem;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 0 0.375rem;
+            font-size: 0.625rem;
+            font-weight: bold;
+            color: white;
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            border-radius: 9999px;
+            animation: pulse 2s infinite;
+        }
+        
+        .menu-button {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 0.5rem;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+        
+        .menu-button:hover {
+            background: rgba(37, 99, 235, 0.1);
+            transform: rotate(90deg);
+        }
+        
+        .mobile-nav {
+            position: fixed;
+            top: var(--navbar-height); /* Start below navbar */
+            left: 0;
+            width: 100%;
+            height: calc(100vh - var(--navbar-height));
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(20px);
+            z-index: 99;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            opacity: 0;
+            visibility: hidden;
+            overflow-y: auto;
+        }
+        
+        .mobile-nav.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .mobile-nav-content {
+            padding: 2rem 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .mobile-nav-link {
+            color: #1f2937;
+            text-decoration: none;
+            font-size: 1.125rem;
+            font-weight: 600;
+            padding: 1rem 1.5rem;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .mobile-nav-link::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(37, 99, 235, 0.1), transparent);
+            transition: left 0.5s ease;
+        }
+        
+        .mobile-nav-link:hover {
+            background: rgba(37, 99, 235, 0.05);
+            transform: translateX(8px);
+            color: #2563eb;
+        }
+        
+        .mobile-nav-link:hover::before {
+            left: 100%;
+        }
+        
+        .mobile-nav-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            padding-top: 2rem;
+            border-top: 1px solid #e5e7eb;
+        }
+        
+        .mobile-contact-button {
+            width: 100%;
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            color: white;
+            padding: 1rem 2rem;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            text-decoration: none;
+            text-align: center;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+        }
+        
+        .mobile-contact-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(37, 99, 235, 0.4);
+        }
+        
+        .menu-icon {
+            transition: transform 0.3s ease;
+        }
+        
+        .menu-button.active .menu-icon {
+            transform: rotate(180deg);
+        }
+        
+        @media (min-width: 768px) {
+            .desktop-nav {
+                display: flex;
+            }
+            
+            .desktop-actions {
+                display: flex;
+            }
+            
+            .mobile-actions {
+                display: none;
+            }
+        }
+        
+        /* Demo content */
+        .demo-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 1.5rem 1rem 0 1rem; /* Add top padding so content isn't immediately beneath navbar */
+        }
+        
+        .content-box {
+            background: white;
+            border-radius: 12px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e5e7eb;
+        }
+        
+        .content-box h2 {
+            color: #1f2937;
+            margin-bottom: 1rem;
+            font-size: 1.5rem;
+        }
+        
+        .content-box p {
+            color: #6b7280;
+            line-height: 1.6;
+            margin-bottom: 1rem;
+        }
+        
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+        
+        .grid-item {
+            background: white;
+            border-radius: 8px;
+            padding: 1.5rem;
+            border: 1px solid #e5e7eb;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .grid-item:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+        }
+        
+        .spacer {
+            height: 2000px; /* Added to demonstrate scrolling */
+        }
+
+        /* Service card alignment: make cards column flex containers so CTAs align */
+        .service-card {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .service-card .card-body {
+            display: flex;
+            flex-direction: column;
+            flex: 1 1 auto;
+        }
+
+        .service-card .card-body button {
+            margin-top: auto; /* push button to bottom */
+            width: 100%;
+        }
+
+    /* Glance cards icon style: circular gradient background with centered emoji */
+    .glance-icon {
+      width: 64px;
+      height: 64px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      margin-bottom: 15px;
+      font-size: 28px;
+      color: #fff;
+      flex-shrink: 0;
+    }
+    </style>
+</head>
+<body>
+    <!-- Navbar - Fixed at top, doesn't move when scrolled -->
+    <header class="navbar">
+        <div class="navbar-container">
+            <div class="navbar-content">
+                <div class="logo">
+                    <h1 class="logo-text">
+                        <span class="logo-gradient">TechMedic</span>
+                        <span class="logo-dark"> Electronics</span>
+                    </h1>
+                </div>
+
+                <!-- Desktop Navigation -->
+                <nav class="desktop-nav">
+                    <a href="/" class="nav-link">Home</a>
+                    <a href="/pcb-manufacture.html" class="nav-link">PCB Manufacturing</a>
+                    <a href="/products.html" class="nav-link">Electronic Components</a>
+                    <a href="/my-orders" class="nav-link">My Orders</a>
+                    <a href="/about" class="nav-link">About</a>
+                </nav>
+
+                <div class="desktop-actions">
+                    <button class="cart-button" id="cart-button">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="8" cy="21" r="1"></circle>
+                            <circle cx="19" cy="21" r="1"></circle>
+                            <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"></path>
+                        </svg>
+                        <span class="cart-count" id="cart-count">3</span>
+                    </button>
+                    <a href="/contact-us" class="contact-button">Contact Us</a>
+                </div>
+
+                <!-- Mobile Menu -->
+                <div class="mobile-actions">
+                    <button class="mobile-cart-button" id="mobile-cart-button">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="8" cy="21" r="1"></circle>
+                            <circle cx="19" cy="21" r="1"></circle>
+                            <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"></path>
+                        </svg>
+                        <span class="mobile-cart-count" id="mobile-cart-count">3</span>
+                    </button>
+
+                    <button class="menu-button" id="mobile-menu-button">
+                        <svg class="menu-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="3" y1="6" x2="21" y2="6"></line>
+                            <line x1="3" y1="12" x2="21" y2="12"></line>
+                            <line x1="3" y1="18" x2="21" y2="18"></line>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Mobile Navigation -->
+            <nav class="mobile-nav" id="mobile-nav">
+                <div class="mobile-nav-content">
+                    <a href="/" class="mobile-nav-link">Home</a>
+                    <a href="/pcb-manufacture.html" class="mobile-nav-link">PCB Manufacturing</a>
+                    <a href="/products.html" class="mobile-nav-link">Electronic Components</a>
+                    <a href="/my-orders" class="mobile-nav-link">My Orders</a>
+                    <a href="/about" class="mobile-nav-link">About</a>
+                    <div class="mobile-nav-actions">
+                        <a href="/contact-us" class="mobile-contact-button">Contact Us</a>
+                    </div>
+                </div>
+            </nav>
+        </div>
+    </header>
+
+    <!-- first page  -->
+
+
+
+<div id="checkout-page">
+  <!-- Shared cart drawer partial -->
+  <%- include('partials/cart-drawer') %>
+  <style>
+    .checkout-container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 16px;
+      font-family: Arial, sans-serif;
+      display: flex;
+      gap: 24px;
+      box-sizing: border-box;
+    }
+    /* Make the main form smaller and the order summary a fixed column */
+    .checkout-form {
+      flex: 1 1 580px; /* smaller share so form doesn't become too wide */
+      min-width: 0;
+    }
+    .order-summary {
+      flex: 0 0 300px; /* fixed-ish summary width */
+      max-width: 340px;
+      background-color: #f9f9f9;
+      padding: 16px;
+      border-radius: 8px;
+      height: fit-content;
+      box-sizing: border-box;
+    }
+    .form-group {
+      margin-bottom: 16px;
+      min-width: 0;
+    }
+    .form-label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: bold;
+    }
+    .form-input {
+      width: 100%;
+      padding: 8px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 15px;
+      box-sizing: border-box;
+    }
+    .form-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap; /* allow smaller screens to wrap fields */
+    }
+    .form-row .form-group {
+      flex: 1 1 160px;
+      min-width: 0; /* allow inputs to shrink within flex containers */
+    }
+    .section-title {
+      font-size: 20px;
+      margin-bottom: 15px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #eee;
+    }
+    .order-item {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #eee;
+    }
+    .order-total {
+      font-weight: bold;
+      font-size: 18px;
+      margin-top: 15px;
+      padding-top: 10px;
+      border-top: 1px solid #ddd;
+    }
+    .action-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 18px;
+    }
+    .action-buttons button {
+      flex: 1 1 160px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid rgba(15,23,42,0.08);
+      transition: transform .12s ease, box-shadow .12s ease, opacity .12s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      text-align: center;
+    }
+    .action-buttons button .button-title { font-size: 16px; font-weight: 700; }
+    .action-buttons button .button-desc { font-size: 13px; font-weight: 500; opacity: 0.85; }
+    .proceed-btn {
+      background: linear-gradient(135deg,#10b981,#059669);
+      color: #fff;
+      box-shadow: 0 10px 24px rgba(16,185,129,0.18);
+    }
+    .proceed-btn:hover { transform: translateY(-2px); box-shadow: 0 16px 36px rgba(16,185,129,0.22); }
+    .proceed-btn:active { transform: translateY(0); }
+    .proceed-btn:focus { outline: 3px solid rgba(16,185,129,0.16); }
+
+    .cod-btn {
+      background: linear-gradient(135deg,#2563eb,#1d4ed8);
+      color: #fff;
+      box-shadow: 0 10px 24px rgba(37,99,235,0.18);
+    }
+    .cod-btn:hover { transform: translateY(-2px); box-shadow: 0 16px 36px rgba(37,99,235,0.22); }
+    .cod-btn:active { transform: translateY(0); }
+    .cod-btn:focus { outline: 3px solid rgba(37,99,235,0.18); }
+    .action-buttons button.active {
+      transform: translateY(-3px);
+      box-shadow: 0 18px 36px rgba(15,23,42,0.18);
+      border-color: rgba(255,255,255,0.4);
+    }
+    .action-buttons button.active .button-desc { opacity: 1; }
+    .empty-checkout {
+      text-align: center;
+      padding: 40px;
+    }
+    /* Cart drawer styles */
+    #cart-drawer { position: fixed; inset: 0; pointer-events: none; }
+    .cart-backdrop { position: absolute; inset:0; background:rgba(0,0,0,0.4); opacity:0; transition:opacity .2s; }
+    .cart-panel { position:absolute; right:0; top:0; width:360px; height:100vh; background:#fff; box-shadow:-8px 0 30px rgba(0,0,0,0.12); transform:translateX(100%); transition:transform .24s; display:flex; flex-direction:column; pointer-events:auto; }
+    #cart-drawer[aria-hidden="false"] .cart-backdrop { opacity:1; }
+    #cart-drawer[aria-hidden="false"] .cart-panel { transform:translateX(0); }
+    .cart-header{ display:flex; align-items:center; justify-content:space-between; padding:14px 16px; border-bottom:1px solid #eee; }
+    .cart-drawer-items{ padding:12px 16px; overflow:auto; flex:1 }
+    .cart-item{ display:flex; gap:8px; align-items:center; padding:8px 0; border-bottom:1px solid #f1f1f1 }
+    .cart-item .meta{ flex:1 }
+    .cart-drawer-footer{ padding:12px 16px; border-top:1px solid #eee }
+    /* Responsive: stack on smaller screens */
+    @media (max-width: 880px) {
+      .checkout-container { flex-direction: column; padding: 12px; }
+      .order-summary { width: 100%; max-width: none; flex: 0 0 auto; order: 2; margin-top: 12px; }
+      .checkout-form { order: 1; }
+      .form-row .form-group { flex: 1 1 100%; }
+    }
+  </style>
+
+  <div class="checkout-container">
+    <div class="checkout-form">
+      <div class="section-title">Shipping Information</div>
+      
+      <form id="checkout-form">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">First Name</label>
+            <input type="text" class="form-input" id="first-name" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Last Name</label>
+            <input type="text" class="form-input" id="last-name" required>
+          </div>
+        </div>
+        
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input type="email" class="form-input" id="email" required>
+        </div>
+        
+        <div class="form-group">
+          <label class="form-label">Complete Address with Landmark</label>
+          <input type="text" class="form-input" id="address" required>
+        </div>
+        
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">City</label>
+            <input type="text" class="form-input" id="city" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">State</label>
+            <input type="text" class="form-input" id="state" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">ZIP Code</label>
+            <input type="text" class="form-input" id="zip" required>
+          </div>
+        </div>
+        
+        <div class="form-group">
+          <label class="form-label">Phone</label>
+          <input type="tel" class="form-input" id="phone" required>
+        </div>
+        <div id="gst-disclaimer" style="margin-top: 20px; padding: 12px; border: 1px solid #ddd; border-radius: 8px; background: white;">
+  <p style="font-size: 14px; margin: 0;">
+    <strong>Disclaimer:</strong> We are a startup and currently not registered under GST. Therefore, we only provide a non-GST invoice. GST bill or input tax credit is not available.
+By placing this order, you confirm that you have read and agree to this condition.
+  </p>
+
+  <label style="margin-top: 10px; display: flex; gap: 8px; align-items: center;">
+    <input type="checkbox" id="gstAgreeCheckbox" />
+    <p style="font-size: 14px; margin: 0;">
+    I understand that this startup is not registered under GST. 
+I agree that I will receive a non-GST invoice and GST bill is not available.
+By placing this order, you agree to our 
+    <a href="/terms" target="_blank" style="color: blue; text-decoration: underline;">
+      Terms & Conditions
+    </a>.
+
+    </p>
+  </label>
+</div>
+        
+        <div class="action-buttons">
+          <button type="button" class="proceed-btn active" id="proceed-upi-btn" data-method="upi">
+            <span class="button-title">Proceed to Pay</span>
+            <span class="button-desc">Instant UPI payment with UTR confirmation</span>
+          </button>
+          <button type="button" class="cod-btn" id="cod-btn" data-method="cod">
+            <span class="button-title">Cash on Delivery</span>
+            <span class="button-desc">Pay when your order arrives</span>
+          </button>
+        </div>
+      </form>
+    </div>
+    
+    <div class="order-summary">
+      <div class="section-title">Order Summary</div>
+      <div id="order-items">
+        <!-- Order items will be dynamically loaded here -->
+      </div>
+      <div id="order-totals">
+        <!-- Order totals will be dynamically loaded here -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function loadOrderSummary() {
+      const cart = typeof getCart === 'function'
+        ? getCart()
+        : JSON.parse(localStorage.getItem('cart') || '[]');
+      const orderItems = document.getElementById('order-items');
+      const orderTotals = document.getElementById('order-totals');
+      
+      if (cart.length === 0) {
+        orderItems.innerHTML = '<p>Your cart is empty</p>';
+        orderTotals.innerHTML = '';
+        return;
+      }
+      
+      let subtotal = 0;
+      orderItems.innerHTML = '';
+      
+      cart.forEach(item => {
+        const itemTotal = item.price * item.quantity;
+        subtotal += itemTotal;
+        
+        const orderItem = document.createElement('div');
+        orderItem.className = 'order-item';
+        orderItem.innerHTML = `
+          <span>${item.name} x ${item.quantity}</span>
+          <span>₹${itemTotal}</span>
+        `;
+        orderItems.appendChild(orderItem);
+      });
+      
+      const shipping = subtotal > 0 ? 70 : 0;
+      const total = subtotal + shipping;
+      
+      orderTotals.innerHTML = `
+        <div class="order-item">
+          <span>Subtotal:</span>
+          <span>₹${subtotal}</span>
+        </div>
+        <div class="order-item">
+          <span>Shipping:</span>
+          <span>₹${shipping}</span>
+        </div>
+        <div class="order-item order-total">
+          <span>Total:</span>
+          <span>₹${total}</span>
+        </div>
+      `;
+    }
+    
+    const checkoutForm = document.getElementById('checkout-form');
+    const proceedUpiBtn = document.getElementById('proceed-upi-btn');
+    const codBtn = document.getElementById('cod-btn');
+    const paymentButtons = document.querySelectorAll('.action-buttons button');
+    let selectedMethod = 'upi';
+
+    function setPaymentMethod(method) {
+      selectedMethod = method;
+      paymentButtons.forEach(btn => {
+        const btnMethod = btn.dataset.method;
+        btn.classList.toggle('active', btnMethod === method);
+        btn.setAttribute('aria-pressed', btnMethod === method ? 'true' : 'false');
+      });
+    }
+
+    async function fetchServerCartFallback() {
+      try {
+        const serverRes = await fetch('/cart', { headers: { 'Accept': 'application/json' } });
+        if (serverRes.ok) {
+          const serverCart = await serverRes.json();
+          if (Array.isArray(serverCart) && serverCart.length > 0) {
+            return serverCart;
+          }
+        }
+      } catch (err) {
+        console.warn('Failed to fetch server cart fallback:', err && err.message);
+      }
+      return null;
+    }
+
+    async function syncCartWithServer(cart) {
+      try {
+        await fetch('/sync-cart', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ cart })
+        });
+      } catch (err) {
+        console.warn('Failed to sync cart before proceeding', err);
+      }
+    }
+
+    async function gatherCheckoutContext() {
+      if (!checkoutForm) {
+        return null;
+      }
+
+      if (typeof checkoutForm.reportValidity === 'function' && !checkoutForm.reportValidity()) {
+        return null;
+      }
+
+      const formData = {
+        firstName: document.getElementById('first-name').value.trim(),
+        lastName: document.getElementById('last-name').value.trim(),
+        email: document.getElementById('email').value.trim(),
+        address: document.getElementById('address').value.trim(),
+        city: document.getElementById('city').value.trim(),
+        state: document.getElementById('state').value.trim(),
+        zip: document.getElementById('zip').value.trim(),
+        phone: document.getElementById('phone').value.trim()
+      };
+
+      try {
+        localStorage.setItem('customerInfo', JSON.stringify(formData));
+      } catch (err) {
+        console.warn('Unable to persist customer info', err);
+      }
+
+      let cart = typeof getCart === 'function' ? getCart() : JSON.parse(localStorage.getItem('cart') || '[]');
+      if (!cart || cart.length === 0) {
+        const fallbackCart = await fetchServerCartFallback();
+        if (Array.isArray(fallbackCart) && fallbackCart.length > 0) {
+          cart = fallbackCart;
+        }
+      }
+
+      if (!cart || cart.length === 0) {
+        alert('Cart is empty');
+        return null;
+      }
+
+      const subtotal = cart.reduce((sum, item) => sum + (Number(item.price) * Number(item.quantity || 1)), 0);
+      const shipping = subtotal > 0 ? 70 : 0;
+      const total = subtotal + shipping;
+
+      return {
+        formData,
+        cart,
+        subtotal,
+        shipping,
+        total
+      };
+    }
+
+    if (proceedUpiBtn) {
+      proceedUpiBtn.addEventListener('click', async function() {
+        setPaymentMethod('upi');
+        const context = await gatherCheckoutContext();
+        if (!context) return;
+
+        const payload = {
+          customer: context.formData,
+          cart: context.cart,
+          subtotal: context.subtotal,
+          shipping: context.shipping,
+          amount: context.total,
+          createdAt: new Date().toISOString()
+        };
+
+        try {
+          localStorage.setItem('upiPaymentPayload', JSON.stringify(payload));
+        } catch (err) {
+          console.warn('Unable to persist UPI payload', err);
+        }
+
+        await syncCartWithServer(context.cart);
+        window.location.href = '/upi-payment';
+      });
+    }
+
+    if (codBtn) {
+      codBtn.addEventListener('click', async function() {
+        setPaymentMethod('cod');
+        const context = await gatherCheckoutContext();
+        if (!context) return;
+
+        await syncCartWithServer(context.cart);
+
+        try {
+          const response = await fetch('/payment', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              paymentMethod: 'cod',
+              orderDetails: { customerInfo: context.formData },
+              cart: context.cart
+            })
+          });
+
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok || !result.success) {
+            throw new Error(result.error || result.message || 'Failed to place COD order');
+          }
+
+          try {
+            localStorage.removeItem('cart');
+            localStorage.removeItem('upiPaymentPayload');
+          } catch (err) {
+            console.warn('Unable to clear local storage cart after COD order', err);
+          }
+
+          const orderId = result.orderId ? String(result.orderId) : '';
+          const target = orderId ? `/order-placed.html?orderId=${encodeURIComponent(orderId)}` : '/order-placed.html';
+          window.location.href = target;
+        } catch (err) {
+          alert('Unable to place COD order: ' + (err && err.message ? err.message : 'Unexpected error'));
+        }
+      });
+    }
+    
+    // Initialize checkout page
+    document.addEventListener('DOMContentLoaded', function() {
+      loadOrderSummary();
+      // renderCartDrawer and updateCartCount are in shared partial
+      setPaymentMethod(selectedMethod);
+    });
+
+    // Cart drawer behavior provided by shared partial (renderCartDrawer, openCart, updateCartCount etc.)
+  </script>
+  <script>
+document.addEventListener("DOMContentLoaded", function () {
+    const agreeCheck = document.getElementById("gstAgreeCheckbox");
+    const payBtn = document.getElementById("proceed-upi-btn");
+    const codBtn = document.getElementById("cod-btn");
+
+    // Disable both buttons initially
+    payBtn.disabled = true;
+    codBtn.disabled = true;
+    payBtn.style.opacity = "0.5";
+    codBtn.style.opacity = "0.5";
+    payBtn.style.cursor = "not-allowed";
+    codBtn.style.cursor = "not-allowed";
+
+    // Enable only when checkbox is checked
+    agreeCheck.addEventListener("change", function () {
+        if (agreeCheck.checked) {
+            payBtn.disabled = false;
+            codBtn.disabled = false;
+            payBtn.style.opacity = "1";
+            codBtn.style.opacity = "1";
+            payBtn.style.cursor = "pointer";
+            codBtn.style.cursor = "pointer";
+        } else {
+            payBtn.disabled = true;
+            codBtn.disabled = true;
+            payBtn.style.opacity = "0.5";
+            codBtn.style.opacity = "0.5";
+            payBtn.style.cursor = "not-allowed";
+            codBtn.style.cursor = "not-allowed";
+        }
+    });
+});
+</script>
+</div>
+
+
+
+
+
+
+<!-- footer code below  -->
+ <div id="tm-section" style="
+  box-sizing:border-box;
+  width:100%;
+  background:#23272b; /* dark background */
+  color:#cfd6db;
+  padding:56px 24px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+">
+  <!-- inner container -->
+  <div id="tm-inner" style="
+    box-sizing:border-box;
+    max-width:1260px;
+    margin:0 auto;
+    display:flex;
+    gap:48px;
+    align-items:flex-start;
+    justify-content:space-between;
+    transform-style:preserve-3d;
+    perspective:1200px;
+  ">
+    <!-- Left column -->
+    <div class="tm-col" data-anim style="flex:1 1 320px; min-width:240px; max-width:420px;">
+      <div style="display:flex; align-items:center; gap:12px; margin-bottom:18px;">
+        <!-- logo badge -->
+        <div style="width:44px; height:44px; border-radius:8px; display:inline-flex; align-items:center; justify-content:center;
+                    background:linear-gradient(135deg,#05a3ff,#36f0a1); color:white; font-weight:700; font-size:16px; box-shadow:0 6px 18px rgba(0,0,0,0.35);">
+          TM
+        </div>
+        <div style="font-weight:700; font-size:20px; color:#eaf1ff; letter-spacing:0.1px;">TechMedic <span style="font-weight:600;">Electronics</span></div>
+      </div>
+
+      <p style="line-height:1.8; color: #c7d0d6; font-size:15px; max-width:380px; margin:0 0 20px;">
+        Your trusted partner for custom PCB manufacturing and premium electronic components. Delivering innovation with precision engineering.
+      </p>
+
+      <!-- social icons -->
+      <div style="display:flex; gap:14px; margin-top:8px;">
+        <!-- simple monochrome SVG icons -->
+        <a aria-label="facebook" href="#" style="display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px; opacity:0.85;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" style="display:block"><path d="M22 12.072C22 6.48 17.523 2 12 2S2 6.48 2 12.072C2 17.087 5.656 21.214 10.438 22v-7.03H7.898v-2.9h2.54V9.845c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.196 2.238.196v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562v1.875h2.773l-.443 2.9h-2.33V22C18.344 21.214 22 17.087 22 12.072z" fill="#98a3aa"/></svg>
+        </a>
+        <a aria-label="instagram" href="#" style="width:34px; height:34px; display:inline-flex; align-items:center; justify-content:center; opacity:0.85;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 8.838A3.162 3.162 0 1 0 12 15.162 3.162 3.162 0 0 0 12 8.838zm6.406-2.045a.737.737 0 1 0 0 1.474.737.737 0 0 0 0-1.474zM20.005 7.2c-.138-1.864-.4-3.114-1.44-4.153C17.525 1.917 16.272 1.655 14.407 1.517 12.284 1.372 11.275 1.36 8.727 1.36S4.17 1.372 2.048 1.517C.182 1.655-.07 1.917-1.11 3-2.149 4.04-2.411 5.289-2.55 7.153c-.145 2.125-.157 3.135-.157 5.684s.012 3.56.157 5.686c.138 1.863.4 3.114 1.44 4.153 1.039 1.039 2.289 1.3 4.153 1.44 2.127.144 3.136.156 5.684.156s3.558-.012 5.685-.156c1.864-.138 3.114-.4 4.153-1.44 1.039-1.039 1.301-2.289 1.44-4.153.144-2.127.156-3.137.156-5.685s-.012-3.556-.156-5.683z" fill="#98a3aa"/></svg>
+        </a>
+        <a aria-label="linkedin" href="#" style="width:34px; height:34px; display:inline-flex; align-items:center; justify-content:center; opacity:0.85;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.026-3.037-1.85-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.358V9h3.414v1.561h.049c.476-.9 1.637-1.85 3.372-1.85 3.606 0 4.272 2.373 4.272 5.459v6.282zM5.337 7.433a2.07 2.07 0 1 1 0-4.14 2.07 2.07 0 0 1 0 4.14zM6.991 20.452H3.684V9h3.307v11.452z" fill="#98a3aa"/></svg>
+        </a>
+        <a aria-label="youtube" href="#" style="width:34px; height:34px; display:inline-flex; align-items:center; justify-content:center; opacity:0.85;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M23.498 6.186a2.81 2.81 0 0 0-1.981-1.988C19.425 3.5 12 3.5 12 3.5s-7.425 0-9.517.698A2.81 2.81 0 0 0 .502 6.186 29.383 29.383 0 0 0 0 12a29.383 29.383 0 0 0 .502 5.814 2.81 2.81 0 0 0 1.981 1.988C4.575 20.5 12 20.5 12 20.5s7.425 0 9.517-.698a2.81 2.81 0 0 0 1.981-1.988A29.383 29.383 0 0 0 24 12a29.383 29.383 0 0 0-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" fill="#98a3aa"/></svg>
+        </a>
+      </div>
+    </div>
+
+    <!-- Middle column (Quick Links) -->
+    <div class="tm-col" data-anim style="flex:0 0 260px; min-width:180px;">
+      <div style="font-size:18px; font-weight:700; color:#2e69ff; margin-bottom:16px;">Quick Links</div>
+      <ul style="list-style:none; padding:0; margin:0; display:block;">
+        <li style="margin:12px 0; font-size:15px;"><a href="/" style="color:#bfc9cf; text-decoration:none;">Home</a></li>
+        <li style="margin:12px 0; font-size:15px;"><a href="/pcb-manufacture" style="color:#bfc9cf; text-decoration:none;">PCB Manufacturing</a></li>
+        <li style="margin:12px 0; font-size:15px;"><a href="/product" style="color:#bfc9cf; text-decoration:none;">Electronics Components</a></li>
+        <li style="margin:12px 0; font-size:15px;"><a href="/about" style="color:#bfc9cf; text-decoration:none;">About</a></li>
+        <li style="margin:12px 0; font-size:15px;"><a href="/contact-us" style="color:#bfc9cf; text-decoration:none;">Contact Us</a></li>
+      </ul>
+    </div>
+
+    <!-- Right column (Contact) -->
+    <div class="tm-col" data-anim style="flex:1 1 320px; min-width:240px; max-width:420px;">
+      <div style="font-size:18px; font-weight:700; color:#2e69ff; margin-bottom:14px;">Contact Info</div>
+
+      <div style="display:flex; gap:12px; align-items:flex-start; margin-bottom:12px;">
+        <div style="min-width:28px; margin-top:2px;">
+          <!-- location icon -->
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 2C8.14 2 5 5.14 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.86-3.14-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z" fill="#35b57f"/></svg>
+        </div>
+        <div style="line-height:1.6; color:#cbd6da;">
+          Katghar Beech Holi Ka Maidan<br/> Moradabad, 244001
+        </div>
+      </div>
+
+      <div style="display:flex; gap:12px; align-items:center; margin-bottom:12px;">
+        <div style="min-width:28px;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M21 16.5V19a2 2 0 0 1-2 2C10.954 21 3 13.046 3 4a2 2 0 0 1 2-2h2.5a1 1 0 0 1 1 .78l.6 4a1 1 0 0 1-.27.86L7.9 9.9c1.9 3.6 5 6.67 8.6 8.6l1.24-1.03a1 1 0 0 1 .86-.27l4 .6a1 1 0 0 1 .78 1V16.5z" fill="#35b57f"/></svg>
+        </div>
+        <div style="color:#cbd6da;">+91 9997495753</div>
+      </div>
+
+      <div style="display:flex; gap:12px; align-items:center; margin-bottom:12px;">
+        <div style="min-width:28px;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z" fill="#35b57f"/></svg>
+        </div>
+        <div style="color:#cbd6da;"><a href="mailto:engineers@techmedicelectronics.com" style="color:inherit; text-decoration:none;">engineers@techmedicelectronics.com</a></div>
+      </div>
+
+      <div style="display:flex; gap:12px; align-items:flex-start; margin-top:6px;">
+        <div style="min-width:28px; margin-top:2px;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 2a10 10 0 1 0 .001 20.001A10 10 0 0 0 12 2zm1 11h4v2h-4v4h-2v-4H7v-2h4V9h2v4z" fill="#35b57f"/></svg>
+        </div>
+        <div style="color:#cbd6da; line-height:1.6;">
+          Mon - Fri: 9:00 AM - 6:00 PM<br/>Sat: 10:00 AM - 4:00 PM
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- divider -->
+  <div style="max-width:1260px; margin:36px auto 0; padding-top:22px;">
+    <div style="height:1px; background:rgba(255,255,255,0.04);"></div>
+    <div style="color:#9aa6ad; font-size:14px; padding-top:18px;">© 2025 TechMedic Electronics. All rights reserved.</div>
+  </div>
+
+  <!-- Inline script to handle animation + responsiveness -->
+  <script>
+    (function(){
+      // Elements which will animate
+      const container = document.getElementById('tm-inner');
+      const animItems = Array.from(container.querySelectorAll('[data-anim]'));
+
+      // Initial base style for animated items
+      animItems.forEach(el=>{
+        el.style.transition = 'transform 680ms cubic-bezier(.2,.9,.3,1), opacity 560ms ease-out';
+        // start slightly left, with tiny rotate and depth pushed back
+        el.style.transform = 'translate3d(-40px, 0, -40px) rotateX(8deg) scale(0.985)';
+        el.style.opacity = '0';
+        el.style.willChange = 'transform, opacity';
+      });
+
+      // IntersectionObserver to add/remove "in view" styles each time it enters viewport
+      const io = new IntersectionObserver((entries)=>{
+        entries.forEach(entry=>{
+          const el = entry.target;
+          if(entry.isIntersecting){
+            // animate to viewer
+            el.style.transform = 'translate3d(0px, 0, 24px) rotateX(0deg) scale(1)';
+            el.style.opacity = '1';
+            el.style.zIndex = '1';
+          } else {
+            // revert so it retriggers next time
+            el.style.transform = 'translate3d(-40px, 0, -40px) rotateX(8deg) scale(0.985)';
+            el.style.opacity = '0';
+            el.style.zIndex = '';
+          }
+        });
+      }, {threshold:0.12});
+
+      animItems.forEach(el=> io.observe(el));
+
+      // RESPONSIVE: adjust layout using inline styles (avoids <style> tag)
+      function applyResponsive(){
+        const w = window.innerWidth;
+        const inner = document.getElementById('tm-inner');
+
+        if(w <= 620){
+          // mobile: stack columns
+          inner.style.flexDirection = 'column';
+          inner.style.gap = '22px';
+          // left & right expand full
+          animItems.forEach(el=>{
+            el.style.maxWidth = '100%';
+          });
+        } else if(w <= 920){
+          // tablet: two rows but keep middle small
+          inner.style.flexDirection = 'row';
+          inner.style.flexWrap = 'wrap';
+          inner.style.gap = '28px';
+          // ensure middle column stays narrow
+          const middle = inner.querySelector('[data-anim]:nth-child(2)');
+          if(middle) middle.style.flex = '0 0 240px';
+        } else {
+          // desktop: row, no wrap
+          inner.style.flexDirection = 'row';
+          inner.style.flexWrap = 'nowrap';
+          inner.style.gap = '48px';
+          animItems.forEach(el=>{
+            // reset widths
+            el.style.flex = '';
+            el.style.maxWidth = '';
+          });
+        }
+      }
+
+      // run initially and on resize
+      applyResponsive();
+      let resizeTimer = null;
+      window.addEventListener('resize', ()=>{
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(applyResponsive, 120);
+      });
+
+      // optional: small parallax on scroll for subtle depth effect
+      let lastScroll = window.scrollY;
+      window.addEventListener('scroll', ()=>{
+        const s = window.scrollY;
+        const delta = s - lastScroll;
+        // apply micro translateZ effect proportional to scroll velocity (very subtle)
+        animItems.forEach(el=>{
+          const current = el.style.transform;
+          // only tweak when visible
+          if(el.style.opacity === '1'){
+            el.style.transform = current.replace(/translate3d\([^)]*\)/, function(match){
+              // hack: keep X & Y as-is, change Z slightly
+              // match looks like translate3d(0px, 0, 24px)
+              return match;
+            });
+          }
+        });
+        lastScroll = s;
+      }, {passive:true});
+
+    })();
+  </script>
+</div>
+
+<!-- footer code end  -->
+
+    <script>
+        // Mobile menu toggle
+        const mobileMenuButton = document.getElementById('mobile-menu-button');
+        const mobileNav = document.getElementById('mobile-nav');
+        const menuIcon = document.querySelector('.menu-icon');
+        
+        mobileMenuButton.addEventListener('click', function() {
+            mobileNav.classList.toggle('active');
+            mobileMenuButton.classList.toggle('active');
+            
+            if (mobileNav.classList.contains('active')) {
+                // Change to X icon
+                menuIcon.innerHTML = `
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                `;
+            } else {
+                // Change back to menu icon
+                menuIcon.innerHTML = `
+                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                    <line x1="3" y1="12" x2="21" y2="12"></line>
+                    <line x1="3" y1="18" x2="21" y2="18"></line>
+                `;
+            }
+        });
+
+        // Close mobile menu when clicking on a link
+        const mobileLinks = document.querySelectorAll('.mobile-nav-link');
+        mobileLinks.forEach(link => {
+            link.addEventListener('click', () => {
+                mobileNav.classList.remove('active');
+                mobileMenuButton.classList.remove('active');
+                menuIcon.innerHTML = `
+                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                    <line x1="3" y1="12" x2="21" y2="12"></line>
+                    <line x1="3" y1="18" x2="21" y2="18"></line>
+                `;
+            });
+        });
+
+        // Cart functionality: dynamic badge from localStorage and open drawer on click
+        function updateCartCount() {
+            const cart = JSON.parse(localStorage.getItem('cart') || '[]');
+            const count = cart.reduce((s, it) => s + (Number(it.quantity) || 0), 0);
+            const cartEl = document.getElementById('cart-count');
+            const mobileEl = document.getElementById('mobile-cart-count');
+            if (cartEl) cartEl.textContent = count;
+            if (mobileEl) mobileEl.textContent = count;
+            if (cartEl && mobileEl) {
+              if (count > 0) {
+                cartEl.style.display = 'flex';
+                mobileEl.style.display = 'flex';
+              } else {
+                cartEl.style.display = 'none';
+                mobileEl.style.display = 'none';
+              }
+            }
+        }
+
+        // Ensure clicking the cart opens the drawer (openCart defined earlier)
+        const cartBtn = document.getElementById('cart-button');
+        const mobileCartBtn = document.getElementById('mobile-cart-button');
+        if (cartBtn) cartBtn.addEventListener('click', function(e){ e.preventDefault(); openCart(); });
+        if (mobileCartBtn) mobileCartBtn.addEventListener('click', function(e){ e.preventDefault(); openCart(); });
+
+        // Initialize cart badge
+        updateCartCount();
+    </script>
+</body>
+</html>

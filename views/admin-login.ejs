@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Admin Login</title>
+  <style>
+    body{font-family:Inter,system-ui,Segoe UI,Arial;background:#f8fafc;color:#0f172a;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+    .card{width:100%;max-width:420px;background:#fff;border-radius:12px;padding:22px;border:1px solid #e6eef6;box-shadow:0 14px 40px rgba(2,6,23,0.06)}
+    h1{font-size:20px;margin-bottom:12px}
+    .form-group{margin-bottom:12px}
+    label{display:block;font-weight:600;margin-bottom:6px}
+    input{width:100%;padding:10px;border:1px solid #e2e8f0;border-radius:8px}
+    .actions{display:flex;gap:10px;margin-top:16px}
+    .btn{flex:1;padding:10px;border-radius:8px;border:none;cursor:pointer;font-weight:700}
+    .btn-primary{background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff}
+    .btn-muted{background:#f1f5f9;border:1px solid #e2e8f0}
+    .error{color:#b91c1c;margin-top:8px}
+  </style>
+</head>
+<body>
+  <div class="card" role="main" aria-labelledby="admin-login-title">
+    <h1 id="admin-login-title">Administrator sign in</h1>
+    <p style="color:#191a1b;margin-bottom:12px">Enter your admin username and password to access the dashboard.</p>
+    <form id="admin-login-form" method="POST" action="/admin-login">
+      <div class="form-group">
+        <label for="username">Username</label>
+        <input id="username" name="username" type="text" required autocomplete="username" />
+      </div>
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" required autocomplete="current-password" />
+      </div>
+      <div class="actions">
+        <button type="submit" class="btn btn-primary">Sign in</button>
+        <a href="/" class="btn btn-muted">Cancel</a>
+      </div>
+      <div id="login-error" class="error" aria-live="polite"><%= typeof errorMessage !== 'undefined' ? errorMessage : '' %></div>
+    </form>
+  </div>
+
+</body>
+
+</html>
+</body>
+</html>

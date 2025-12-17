@@ -1,0 +1,301 @@
+<div id="payment-page">
+  <style>
+    .payment-container {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px;
+      font-family: Arial, sans-serif;
+    }
+    .payment-methods {
+      margin-bottom: 30px;
+    }
+    .payment-option {
+      display: flex;
+      align-items: center;
+      padding: 15px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: background-color 0.3s;
+    }
+    .payment-option:hover {
+      background-color: #f9f9f9;
+    }
+    .payment-option.selected {
+      border-color: #3498db;
+      background-color: #e1f0fa;
+    }
+    .payment-radio {
+      margin-right: 15px;
+    }
+    .payment-details {
+      margin-top: 20px;
+      padding: 20px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      display: none;
+    }
+    .payment-details.active {
+      display: block;
+    }
+    .form-group {
+      margin-bottom: 15px;
+    }
+    .form-label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: bold;
+    }
+    .form-input {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 16px;
+    }
+    .form-row {
+      display: flex;
+      gap: 15px;
+    }
+    .form-row .form-group {
+      flex: 1;
+    }
+    .confirm-btn {
+      width: 100%;
+      padding: 12px;
+      background-color: #2ecc71;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      margin-top: 20px;
+    }
+    .order-summary {
+      background-color: #f9f9f9;
+      padding: 20px;
+      border-radius: 8px;
+      margin-bottom: 30px;
+    }
+    .order-item {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .order-total {
+      font-weight: bold;
+      font-size: 18px;
+      margin-top: 15px;
+      padding-top: 10px;
+      border-top: 1px solid #ddd;
+    }
+    .success-message {
+      text-align: center;
+      padding: 40px;
+      background-color: #d4edda;
+      border: 1px solid #c3e6cb;
+      border-radius: 8px;
+      color: #155724;
+      display: none;
+    }
+    .success-message.active {
+      display: block;
+    }
+  </style>
+
+  <div class="payment-container">
+    <div id="payment-process">
+      <h2 style="margin-bottom: 20px;">Payment</h2>
+      
+      <div class="order-summary">
+        <h3 style="margin-bottom: 15px;">Order Summary</h3>
+        <div id="payment-order-items">
+          <!-- Order items will be dynamically loaded here -->
+        </div>
+        <div id="payment-totals">
+          <!-- Order totals will be dynamically loaded here -->
+        </div>
+      </div>
+      
+      <div class="payment-methods">
+        <h3 style="margin-bottom: 15px;">Select Payment Method</h3>
+        
+        <div class="payment-option" onclick="selectPaymentMethod('upi')">
+          <input type="radio" name="payment-method" class="payment-radio" id="upi">
+          <label for="upi">UPI</label>
+        </div>
+        
+        <div class="payment-option" onclick="selectPaymentMethod('card')">
+          <input type="radio" name="payment-method" class="payment-radio" id="card">
+          <label for="card">Credit/Debit Card</label>
+        </div>
+        
+        <div class="payment-option" onclick="selectPaymentMethod('cod')">
+          <input type="radio" name="payment-method" class="payment-radio" id="cod">
+          <label for="cod">Cash on Delivery</label>
+        </div>
+      </div>
+      
+      <div id="upi-details" class="payment-details">
+        <h3 style="margin-bottom: 15px;">UPI Payment</h3>
+        <div class="form-group">
+          <label class="form-label">UPI ID</label>
+          <input type="text" class="form-input" placeholder="yourname@upi">
+        </div>
+      </div>
+      
+      <div id="card-details" class="payment-details">
+        <h3 style="margin-bottom: 15px;">Card Details</h3>
+        <div class="form-group">
+          <label class="form-label">Card Number</label>
+          <input type="text" class="form-input" placeholder="1234 5678 9012 3456">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Expiry Date</label>
+            <input type="text" class="form-input" placeholder="MM/YY">
+          </div>
+          <div class="form-group">
+            <label class="form-label">CVV</label>
+            <input type="text" class="form-input" placeholder="123">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Cardholder Name</label>
+          <input type="text" class="form-input" placeholder="John Doe">
+        </div>
+      </div>
+      
+      <div id="cod-details" class="payment-details">
+        <h3 style="margin-bottom: 15px;">Cash on Delivery</h3>
+        <p>Pay when your order is delivered. An additional ₹20 will be charged for COD orders.</p>
+      </div>
+      
+      <button class="confirm-btn" onclick="confirmPayment()">Confirm Payment</button>
+    </div>
+    
+    <div id="success-message" class="success-message">
+      <h2 style="color: #155724;">Payment Successful!</h2>
+      <p>Your order has been placed successfully.</p>
+      <p>Order ID: <strong id="order-id">ORD-123456</strong></p>
+      <p>You will receive a confirmation email shortly.</p>
+      <button onclick="continueShopping()" style="margin-top: 20px; padding: 10px 20px; background-color: #3498db; color: white; border: none; border-radius: 4px; cursor: pointer;">Continue Shopping</button>
+    </div>
+  </div>
+
+  <script>
+    function selectPaymentMethod(method) {
+      // Update radio button
+      document.getElementById(method).checked = true;
+      
+      // Remove selected class from all options
+      document.querySelectorAll('.payment-option').forEach(option => {
+        option.classList.remove('selected');
+      });
+      
+      // Add selected class to clicked option
+      event.currentTarget.classList.add('selected');
+      
+      // Hide all payment details
+      document.querySelectorAll('.payment-details').forEach(detail => {
+        detail.classList.remove('active');
+      });
+      
+      // Show selected payment details
+      if (method !== 'cod') {
+        document.getElementById(`${method}-details`).classList.add('active');
+      }
+    }
+    
+    function loadPaymentSummary() {
+      const cart = JSON.parse(localStorage.getItem('cart')) || [];
+      const orderItems = document.getElementById('payment-order-items');
+      const orderTotals = document.getElementById('payment-totals');
+      
+      let subtotal = 0;
+      orderItems.innerHTML = '';
+      
+      cart.forEach(item => {
+        const itemTotal = item.price * item.quantity;
+        subtotal += itemTotal;
+        
+        const orderItem = document.createElement('div');
+        orderItem.className = 'order-item';
+        orderItem.innerHTML = `
+          <span>${item.name} x ${item.quantity}</span>
+          <span>₹${itemTotal}</span>
+        `;
+        orderItems.appendChild(orderItem);
+      });
+      
+      const shipping = subtotal > 0 ? 70 : 0;
+      const total = subtotal + shipping;
+      
+      orderTotals.innerHTML = `
+        <div class="order-item">
+          <span>Subtotal:</span>
+          <span>₹${subtotal}</span>
+        </div>
+        <div class="order-item">
+          <span>Shipping:</span>
+          <span>₹${shipping}</span>
+        </div>
+        <div class="order-item order-total">
+          <span>Total:</span>
+          <span>₹${total}</span>
+        </div>
+      `;
+    }
+    
+    function confirmPayment() {
+      // Check if a payment method is selected
+      const selectedMethod = document.querySelector('input[name="payment-method"]:checked');
+      if (!selectedMethod) {
+        alert('Please select a payment method');
+        return;
+      }
+      
+      // In a real application, you would process the payment here
+      // For this demo, we'll just show the success message
+      
+      // Generate a random order ID
+      const orderId = 'ORD-' + Math.floor(100000 + Math.random() * 900000);
+      document.getElementById('order-id').textContent = orderId;
+      
+      // Show success message
+      document.getElementById('payment-process').style.display = 'none';
+      document.getElementById('success-message').classList.add('active');
+      
+      // Clear cart
+      localStorage.removeItem('cart');
+      updateCartBadge();
+      
+      // Save order to localStorage (in a real app, this would be sent to a server)
+      const orders = JSON.parse(localStorage.getItem('orders')) || [];
+      const customerInfo = JSON.parse(localStorage.getItem('customerInfo')) || {};
+      const cart = JSON.parse(localStorage.getItem('cart')) || [];
+      
+      orders.push({
+        orderId: orderId,
+        customerInfo: customerInfo,
+        products: cart,
+        date: new Date().toISOString(),
+        paymentMethod: selectedMethod.id,
+        status: 'confirmed'
+      });
+      
+      localStorage.setItem('orders', JSON.stringify(orders));
+    }
+    
+    function continueShopping() {
+      window.location.href = '/products';
+    }
+    
+    // Initialize payment page
+    document.addEventListener('DOMContentLoaded', function() {
+      loadPaymentSummary();
+    });
+  </script>
+</div>

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Sign Up | TechMedic Electronics</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: linear-gradient(135deg, #eef4ff, #ebf9f3);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .auth-card {
+      background: #fff;
+      padding: 32px;
+      width: 100%;
+      max-width: 420px;
+      border-radius: 14px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+    }
+
+    .auth-card h2 {
+      text-align: center;
+      margin-bottom: 8px;
+    }
+
+    .auth-card p {
+      text-align: center;
+      color: #666;
+      margin-bottom: 24px;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px;
+      margin-bottom: 14px;
+      border-radius: 8px;
+      border: 1px solid #ddd;
+      font-size: 15px;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px;
+      background: linear-gradient(90deg, #2563eb, #16a34a);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:hover {
+      opacity: 0.95;
+    }
+
+    .msg {
+      margin-top: 12px;
+      color: red;
+      text-align: center;
+      font-size: 14px;
+    }
+
+    .switch {
+      margin-top: 18px;
+      text-align: center;
+      font-size: 14px;
+    }
+
+    .switch a {
+      color: #2563eb;
+      text-decoration: none;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="auth-card">
+    <h2>Create Account</h2>
+    <p>Join TechMedic Electronics</p>
+
+    <input type="email" id="email" placeholder="Email" />
+    <input type="password" id="password" placeholder="Password (min 6 characters)" />
+
+    <button type="button" onclick="signupUser()">Sign Up</button>
+
+    <div class="msg" id="msg"></div>
+
+    <div class="switch">
+      Already have an account?
+      <a href="/login">Login</a>
+    </div>
+  </div>
+
+  <!-- Firebase COMPAT SDK -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyD4Qe25HnQ_CM0yA6_bzk8Zh-aq9dYLZN4",
+      authDomain: "techmedic-auth.firebaseapp.com",
+      projectId: "techmedic-auth",
+      appId: "1:652092895060:web:059ddd5e40bdf9611d62c1"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+
+    async function signupUser() {
+      const email = document.getElementById("email").value;
+      const password = document.getElementById("password").value;
+
+      try {
+        const userCred =
+          await auth.createUserWithEmailAndPassword(email, password);
+
+        const token = await userCred.user.getIdToken();
+
+        await fetch("/sessionLogin", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token })
+        });
+
+        window.location.href = "/";
+      } catch (err) {
+        document.getElementById("msg").innerText = err.message;
+      }
+    }
+  </script>
+
+</body>
+</html>
