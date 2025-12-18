@@ -616,91 +616,6 @@
       <button onclick="window.location.href='/products'" style="margin-top: 15px; padding: 10px 20px; background-color: #3498db; color: white; border: none; border-radius: 4px; cursor: pointer;">Continue Shopping</button>
     </div>
   </div>
-
-  <script>
-    function loadCart() {
-      const cart = JSON.parse(localStorage.getItem('cart')) || [];
-      const cartItems = document.getElementById('cart-items');
-      const cartSummary = document.getElementById('cart-summary');
-      const emptyCart = document.getElementById('empty-cart');
-      
-      if (cart.length === 0) {
-        cartSummary.style.display = 'none';
-        emptyCart.style.display = 'block';
-        cartItems.innerHTML = '';
-        return;
-      }
-      
-      emptyCart.style.display = 'none';
-      cartSummary.style.display = 'block';
-      cartItems.innerHTML = '';
-      
-      let subtotal = 0;
-      
-      cart.forEach(item => {
-        const itemTotal = item.price * item.quantity;
-        subtotal += itemTotal;
-        
-        const cartItem = document.createElement('div');
-        cartItem.className = 'cart-item';
-        cartItem.innerHTML = `
-          <div class="item-details">
-            <div class="item-name">${item.name}</div>
-            <div class="item-price">₹${item.price}</div>
-          </div>
-          <div class="quantity-controls">
-            <button class="quantity-btn" onclick="updateQuantity(${item.id}, ${item.quantity - 1})">-</button>
-            <span class="quantity">${item.quantity}</span>
-            <button class="quantity-btn" onclick="updateQuantity(${item.id}, ${item.quantity + 1})">+</button>
-          </div>
-          <div class="item-total">₹${itemTotal}</div>
-          <button class="remove-btn" onclick="removeFromCart(${item.id})">Remove</button>
-        `;
-        cartItems.appendChild(cartItem);
-      });
-      
-      const shipping = subtotal > 0 ? 70 : 0; // ₹70 shipping for non-zero orders
-      const total = subtotal + shipping;
-      
-      document.getElementById('subtotal').textContent = `₹${subtotal}`;
-      document.getElementById('shipping').textContent = `₹${shipping}`;
-      document.getElementById('total').textContent = `₹${total}`;
-    }
-    
-    function updateQuantity(productId, newQuantity) {
-      if (newQuantity < 1) {
-        removeFromCart(productId);
-        return;
-      }
-      
-      let cart = JSON.parse(localStorage.getItem('cart')) || [];
-      const item = cart.find(item => item.id === productId);
-      
-      if (item) {
-        item.quantity = newQuantity;
-        localStorage.setItem('cart', JSON.stringify(cart));
-        loadCart();
-        updateCartBadge();
-      }
-    }
-    
-    function removeFromCart(productId) {
-      let cart = JSON.parse(localStorage.getItem('cart')) || [];
-      cart = cart.filter(item => item.id !== productId);
-      localStorage.setItem('cart', JSON.stringify(cart));
-      loadCart();
-      updateCartBadge();
-    }
-    
-    function proceedToCheckout() {
-      window.location.href = '/checkout';
-    }
-    
-    // Initialize cart on page load
-    document.addEventListener('DOMContentLoaded', function() {
-      loadCart();
-    });
-  </script>
 </div>
 
 
@@ -925,94 +840,124 @@
 </div>
 
 <!-- footer code end  -->
+<script>
+/* ================= MOBILE MENU ================= */
+const cartButton = document.getElementById('cart-button');
+const mobileCartButton = document.getElementById('mobile-cart-button');
 
-    <script>
-        // Mobile menu toggle
-        const mobileMenuButton = document.getElementById('mobile-menu-button');
-        const mobileNav = document.getElementById('mobile-nav');
-        const menuIcon = document.querySelector('.menu-icon');
-        
-        mobileMenuButton.addEventListener('click', function() {
-            mobileNav.classList.toggle('active');
-            mobileMenuButton.classList.toggle('active');
-            
-            if (mobileNav.classList.contains('active')) {
-                // Change to X icon
-                menuIcon.innerHTML = `
-                    <line x1="18" y1="6" x2="6" y2="18"></line>
-                    <line x1="6" y1="6" x2="18" y2="18"></line>
-                `;
-            } else {
-                // Change back to menu icon
-                menuIcon.innerHTML = `
-                    <line x1="3" y1="6" x2="21" y2="6"></line>
-                    <line x1="3" y1="12" x2="21" y2="12"></line>
-                    <line x1="3" y1="18" x2="21" y2="18"></line>
-                `;
-            }
-        });
+if (cartButton) cartButton.onclick = () => window.location.href = '/cart';
+if (mobileCartButton) mobileCartButton.onclick = () => window.location.href = '/cart';
 
-        // Close mobile menu when clicking on a link
-        const mobileLinks = document.querySelectorAll('.mobile-nav-link');
-        mobileLinks.forEach(link => {
-            link.addEventListener('click', () => {
-                mobileNav.classList.remove('active');
-                mobileMenuButton.classList.remove('active');
-                menuIcon.innerHTML = `
-                    <line x1="3" y1="6" x2="21" y2="6"></line>
-                    <line x1="3" y1="12" x2="21" y2="12"></line>
-                    <line x1="3" y1="18" x2="21" y2="18"></line>
-                `;
-            });
-        });
+const mobileMenuButton = document.getElementById('mobile-menu-button');
+const mobileNav = document.getElementById('mobile-nav');
+const menuIcon = document.querySelector('.menu-icon');
 
-    // Cart functionality: compute counts from localStorage so it's always up-to-date
-    function getCartFromStorage() {
-      try {
-        return JSON.parse(localStorage.getItem('cart')) || [];
-      } catch (e) {
-        return [];
-      }
-    }
+if (mobileMenuButton) {
+  mobileMenuButton.addEventListener('click', function () {
+    mobileNav.classList.toggle('active');
+    mobileMenuButton.classList.toggle('active');
 
-    function updateCartCount() {
-      const cart = getCartFromStorage();
-      // sum quantities in case cart items have quantity > 1
-      const count = cart.reduce((sum, it) => sum + (it.quantity || 0), 0);
+    menuIcon.innerHTML = mobileNav.classList.contains('active')
+      ? `<line x1="18" y1="6" x2="6" y2="18"></line>
+         <line x1="6" y1="6" x2="18" y2="18"></line>`
+      : `<line x1="3" y1="6" x2="21" y2="6"></line>
+         <line x1="3" y1="12" x2="21" y2="12"></line>
+         <line x1="3" y1="18" x2="21" y2="18"></line>`;
+  });
+}
 
-      const desktopEl = document.getElementById('cart-count');
-      const mobileEl = document.getElementById('mobile-cart-count');
-      if (desktopEl) desktopEl.textContent = count;
-      if (mobileEl) mobileEl.textContent = count;
+/* ================= CART ================= */
+async function loadCart() {
+  const res = await fetch('/cart', {
+  credentials: 'include'
+})
+  if (!res.ok) {
+    document.getElementById('cart-items').innerHTML =
+      '<p>Please login to view your cart</p>';
+    return;
+  }
 
-      if (count > 0) {
-        if (desktopEl) desktopEl.style.display = 'flex';
-        if (mobileEl) mobileEl.style.display = 'flex';
-      } else {
-        if (desktopEl) desktopEl.style.display = 'none';
-        if (mobileEl) mobileEl.style.display = 'none';
-      }
-    }
+  const { items = [] } = await res.json();
 
-    // Cart button click handlers
-    document.getElementById('cart-button').addEventListener('click', function() {
-      if (typeof openCart === 'function') openCart();
-    });
+  const cartItems = document.getElementById('cart-items');
+  const cartSummary = document.getElementById('cart-summary');
+  const emptyCart = document.getElementById('empty-cart');
 
-    document.getElementById('mobile-cart-button').addEventListener('click', function() {
-      // Open the shared cart drawer if available; fall back to the cart page
-      if (typeof openCart === 'function') {
-        openCart();
-      } else if (window.location.pathname !== '/cart') {
-        window.location.href = '/cart';
-      }
-    });
+  cartItems.innerHTML = '';
 
-    // Update cart count on load and when storage changes
-    updateCartCount();
-    window.addEventListener('storage', function (e) {
-      if (e.key === 'cart') updateCartCount();
-    });
-    </script>
+  if (items.length === 0) {
+    cartSummary.style.display = 'none';
+    emptyCart.style.display = 'block';
+    return;
+  }
+
+  emptyCart.style.display = 'none';
+  cartSummary.style.display = 'block';
+
+  let subtotal = 0;
+
+  items.forEach(item => {
+    subtotal += item.price * item.quantity;
+
+    const div = document.createElement('div');
+    div.className = 'cart-item';
+    div.innerHTML = `
+      <div class="item-details">
+        <div class="item-name">${item.name}</div>
+        <div class="item-price">₹${item.price}</div>
+      </div>
+
+      <div class="quantity-controls">
+        <button class="quantity-btn" onclick="updateQuantity('${item.productId}', ${item.quantity - 1})">-</button>
+        <span class="quantity">${item.quantity}</span>
+        <button class="quantity-btn" onclick="updateQuantity('${item.productId}', ${item.quantity + 1})">+</button>
+      </div>
+
+      <div class="item-total">₹${item.price * item.quantity}</div>
+      <button class="remove-btn" onclick="removeItem('${item.productId}')">Remove</button>
+    `;
+    cartItems.appendChild(div);
+  });
+
+  const shipping = 70;
+  document.getElementById('subtotal').textContent = `₹${subtotal}`;
+  document.getElementById('shipping').textContent = `₹${shipping}`;
+  document.getElementById('total').textContent = `₹${subtotal + shipping}`;
+}
+
+async function updateQuantity(productId, quantity) {
+  if (quantity < 1) return removeItem(productId);
+
+  await fetch('/cart', {
+    method: 'PUT',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ productId, quantity })
+  });
+
+  loadCart();
+}
+
+async function removeItem(productId) {
+  await fetch(`/cart/${productId}`, {
+  method: 'DELETE',
+  credentials: 'include'
+});
+  loadCart();
+}
+
+function proceedToCheckout() {
+  window.location.href = '/checkout';
+}
+
+document.addEventListener('DOMContentLoaded', loadCart);
+</script>
+
+
+
+
+
+
+
 </body>
 </html>

@@ -1,13 +1,24 @@
 [
   {
     "id": 1,
-    "name": "test",
-    "category": "Timer IC",
-    "price": 444,
-    "description": "e2qeqwfeq",
+    "name": "4440 IC",
+    "category": "Audio IC",
+    "price": 400,
+    "description": "High-quality audio amplifier IC",
     "imageURL": "placeholder.svg",
-    "features": "vgwegbwq",
-    "quantity": 1,
+    "features": "Audio IC, H-plus, 14 Pins",
+    "quantity": 10,
+    "inStock": true
+  },
+  {
+    "id": 2,
+    "name": "555 IC",
+    "category": "Timer IC",
+    "price": 300,
+    "description": "Versatile timer IC for various applications",
+    "imageURL": "placeholder.svg",
+    "features": "Timer IC, B-plus, 8 Pins",
+    "quantity": 8,
     "inStock": true
   }
 ]

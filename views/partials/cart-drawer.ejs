@@ -67,135 +67,168 @@
 </style>
 
 <script>
-  // Shared cart drawer JS (global functions)
   const cartDrawer = document.getElementById('cart-drawer');
   const cartBackdrop = document.getElementById('cart-backdrop');
   const closeCartBtn = document.getElementById('close-cart');
 
-  function openCart() { cartDrawer && cartDrawer.setAttribute('aria-hidden','false'); }
-  function closeCart() { cartDrawer && cartDrawer.setAttribute('aria-hidden','true'); }
+  function openCart() {
+    cartDrawer?.setAttribute('aria-hidden', 'false');
+  }
 
-  if (cartBackdrop) cartBackdrop.addEventListener('click', closeCart);
-  if (closeCartBtn) closeCartBtn.addEventListener('click', closeCart);
+  function closeCart() {
+    cartDrawer?.setAttribute('aria-hidden', 'true');
+  }
 
-  // Safe getters/setters
-  function getCart() { try { return JSON.parse(localStorage.getItem('cart') || '[]'); } catch(e){ return []; } }
-  function setCart(c) { localStorage.setItem('cart', JSON.stringify(c)); }
+  cartBackdrop?.addEventListener('click', closeCart);
+  closeCartBtn?.addEventListener('click', closeCart);
 
-  function updateCartCount(){
-    const cart = getCart();
-    const count = cart.reduce((s, it) => s + (Number(it.quantity) || 0), 0);
+  async function fetchCart() {
+    const res = await fetch('/cart', { credentials: 'include' });
+    const data = await res.json();
+    return data.items || [];
+  }
+
+  async function updateCartCount() {
+    const items = await fetchCart();
+    const count = items.reduce((s, it) => s + Number(it.quantity || 0), 0);
+
     const cartEl = document.getElementById('cart-count');
     const mobileEl = document.getElementById('mobile-cart-count');
+
     if (cartEl) cartEl.textContent = count;
     if (mobileEl) mobileEl.textContent = count;
-    if (cartEl && mobileEl) {
-      if (count > 0) { cartEl.style.display = 'flex'; mobileEl.style.display = 'flex'; }
-      else { cartEl.style.display = 'none'; mobileEl.style.display = 'none'; }
+
+    if (count > 0) {
+      cartEl?.style.setProperty('display', 'flex');
+      mobileEl?.style.setProperty('display', 'flex');
+    } else {
+      cartEl?.style.setProperty('display', 'none');
+      mobileEl?.style.setProperty('display', 'none');
     }
   }
 
-  function renderCartDrawer(){
-    const items = getCart();
+  async function renderCartDrawer() {
+    const items = await fetchCart();
     const container = document.getElementById('cart-drawer-items');
     const totals = document.getElementById('cart-drawer-totals');
-    if(!container) return;
+
     container.innerHTML = '';
-    if (!items || items.length === 0) {
+
+    if (!items.length) {
       container.innerHTML = '<div style="padding:16px">Your cart is empty</div>';
-      totals && (totals.innerHTML = '');
+      totals.innerHTML = '';
       updateCartCount();
       return;
     }
+
     let subtotal = 0;
-    items.forEach((it, idx)=>{
+
+    items.forEach(it => {
       subtotal += it.price * it.quantity;
+
       const div = document.createElement('div');
       div.className = 'cart-item';
       div.innerHTML = `
         <div class="meta">
           <div style="font-weight:600">${it.name}</div>
-          <div style="color:#666; font-size:13px">₹${it.price} x ${it.quantity}</div>
+          <div style="color:#666;font-size:13px">₹${it.price} × ${it.quantity}</div>
         </div>
         <div class="controls">
-          <button data-idx="${idx}" class="qty-btn decrease" aria-label="Decrease quantity" aria-disabled="${it.quantity<=1}">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/></svg>
-          </button>
-          <div class="qty-display" aria-live="polite">${it.quantity}</div>
-          <button data-idx="${idx}" class="qty-btn increase" aria-label="Increase quantity">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-          </button>
-          <button data-idx="${idx}" class="remove" style="margin-left:8px" aria-label="Remove item">Remove</button>
+          <button class="qty-btn decrease" data-id="${it.productId}">−</button>
+          <div class="qty-display">${it.quantity}</div>
+          <button class="qty-btn increase" data-id="${it.productId}">+</button>
+          <button class="remove" data-id="${it.productId}">Remove</button>
         </div>
       `;
       container.appendChild(div);
     });
+
     const shipping = subtotal > 0 ? 70 : 0;
-    const total = subtotal + shipping;
-    totals && (totals.innerHTML = `
+    totals.innerHTML = `
       <div>Subtotal: ₹${subtotal}</div>
       <div>Shipping: ₹${shipping}</div>
-      <div style="font-weight:700; margin-top:8px">Total: ₹${total}</div>
-    `);
+      <div style="font-weight:700">Total: ₹${subtotal + shipping}</div>
+    `;
 
-    // attach handlers
-    container.querySelectorAll('.decrease').forEach(btn=> btn.addEventListener('click', e=>{
-      const i = Number(e.currentTarget.dataset.idx);
-      const c = getCart();
-      if (c[i] && c[i].quantity > 1) {
-        c[i].quantity--;
-        setCart(c);
-        renderCartDrawer();
-        updateCartCount();
-      }
-    }));
-    container.querySelectorAll('.increase').forEach(btn=> btn.addEventListener('click', async e=>{
-      const i = Number(e.currentTarget.dataset.idx);
-      const c = getCart();
-      if (!c[i]) return;
-      const id = c[i].id || c[i].productId;
-      // fetch latest product info from server for availability
-      try {
-        const res = await fetch(`/products/${encodeURIComponent(id)}`);
-        if (res.ok) {
-          const prod = await res.json();
-          const available = typeof prod.quantity === 'number' ? Number(prod.quantity) : (prod.inStock ? 1 : 0);
-          if (available <= c[i].quantity) {
-            try { alert('Cannot increase beyond available stock'); } catch(e){}
-            return;
-          }
-        }
-      } catch (err) {
-        // if fetch fails we still allow local increase (best-effort)
-        console.warn('Failed to fetch product for availability check', err);
-      }
-      c[i].quantity++;
-      setCart(c);
-      renderCartDrawer();
-      updateCartCount();
-    }));
-    container.querySelectorAll('.remove').forEach(btn=> btn.addEventListener('click', e=>{
-      const i = Number(e.currentTarget.dataset.idx);
-      const c = getCart();
-      if (typeof i === 'number') {
-        c.splice(i,1);
-        setCart(c);
-        renderCartDrawer();
-        updateCartCount();
-      }
-    }));
-
+    attachCartHandlers();   // ✅ CRITICAL
     updateCartCount();
   }
 
-  // Initialize drawer on DOM ready
-  document.addEventListener('DOMContentLoaded', function() {
+  function attachCartHandlers() {
+    document.querySelectorAll('.increase').forEach(btn => {
+      btn.onclick = async () => {
+        const id = btn.dataset.id;
+        const items = await fetchCart();
+        const item = items.find(i => i.productId === id);
+        if (!item) return;
+
+        await fetch('/cart', {
+          method: 'PUT',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            productId: id,
+            quantity: item.quantity + 1
+          })
+        });
+
+        renderCartDrawer();
+      };
+    });
+
+    document.querySelectorAll('.decrease').forEach(btn => {
+      btn.onclick = async () => {
+        const id = btn.dataset.id;
+        const items = await fetchCart();
+        const item = items.find(i => i.productId === id);
+        if (!item) return;
+
+        if (item.quantity <= 1) {
+          await fetch(`/cart/${id}`, {
+            method: 'DELETE',
+            credentials: 'include'
+          });
+        } else {
+          await fetch('/cart', {
+            method: 'PUT',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              productId: id,
+              quantity: item.quantity - 1
+            })
+          });
+        }
+
+        renderCartDrawer();
+      };
+    });
+
+    document.querySelectorAll('.remove').forEach(btn => {
+      btn.onclick = async () => {
+        await fetch(`/cart/${btn.dataset.id}`, {
+          method: 'DELETE',
+          credentials: 'include'
+        });
+        renderCartDrawer();
+      };
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
     renderCartDrawer();
     updateCartCount();
-    // wire navbar cart buttons if present
-    const cartBtn = document.getElementById('cart-button');
-    const mobileCartBtn = document.getElementById('mobile-cart-button');
-    if (cartBtn) cartBtn.addEventListener('click', function(e){ e.preventDefault(); openCart(); });
-    if (mobileCartBtn) mobileCartBtn.addEventListener('click', function(e){ e.preventDefault(); openCart(); });
+
+    document.getElementById('cart-button')?.addEventListener('click', e => {
+      e.preventDefault();
+      openCart();
+      renderCartDrawer();
+    });
+
+    document.getElementById('mobile-cart-button')?.addEventListener('click', e => {
+      e.preventDefault();
+      openCart();
+      renderCartDrawer();
+    });
   });
 </script>

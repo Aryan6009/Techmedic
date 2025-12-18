@@ -1,32 +1,49 @@
 // server.js
-// Load environment variables from .env if present
-const ADMIN_USER = 'thedreamstore@admin';
-const ADMIN_PASS = 'creationmbd@7579';
 require('dotenv').config();
+
 const express = require('express');
 const path = require('path');
-const bodyParser = require('body-parser');
 const fs = require('fs');
+const bodyParser = require('body-parser');
+const cookieParser = require('cookie-parser');
 const session = require('express-session');
+
+const admin = require('firebase-admin');
+const db = require('./firebaseAdmin');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-const admin = require("./firebaseAdmin");
-const cookieParser = require("cookie-parser");
+/* -------------------- MIDDLEWARE -------------------- */
 
-app.use(cookieParser());
 app.use(express.json());
+app.use(bodyParser.urlencoded({ extended: true }));
+app.use(cookieParser());
+
+app.use(session({
+  secret: 'techmedic-secret-key',
+  resave: false,
+  saveUninitialized: false
+}));
+
+/* -------------------- CONSTANTS -------------------- */
+
+const ADMIN_USER = 'thedreamstore@admin';
+const ADMIN_PASS = 'creationmbd@7579';
+
 
 app.use(async (req, res, next) => {
   res.locals.user = null;
 
+  const sessionCookie = req.cookies.session;
+  if (!sessionCookie) return next();
+
   try {
-    const token = req.cookies?.token;
-    if (token) {
-      const decoded = await admin.auth().verifyIdToken(token);
-      res.locals.user = decoded;
-    }
+    const decoded = await admin
+      .auth()
+      .verifySessionCookie(sessionCookie, true);
+
+    res.locals.user = decoded;
   } catch (err) {
     res.locals.user = null;
   }
@@ -35,23 +52,52 @@ app.use(async (req, res, next) => {
 });
 
 
-app.post("/sessionLogin", async (req, res) => {
+
+app.post('/sessionLogin', async (req, res) => {
   const { token } = req.body;
 
-  try {
-    const decoded = await admin.auth().verifyIdToken(token);
+  if (!token) {
+    return res.status(400).json({ error: 'Missing token' });
+  }
 
-    res.cookie("token", token, {
+  try {
+    const expiresIn = 5 * 24 * 60 * 60 * 1000; // 5 days
+
+    // ✅ Verify Firebase ID token
+    const decodedToken = await admin.auth().verifyIdToken(token);
+
+    // ✅ Create session cookie
+    const sessionCookie = await admin
+      .auth()
+      .createSessionCookie(token, { expiresIn });
+
+    res.cookie('session', sessionCookie, {
       httpOnly: true,
-      secure: false, // true in production with HTTPS
-      sameSite: "lax"
+      secure: false, // true only on HTTPS
+      sameSite: 'lax',
+      maxAge: expiresIn
     });
 
-    res.status(200).json({ success: true });
+    // 🔥 CREATE / UPDATE USER IN FIRESTORE
+    await db.collection("users").doc(decodedToken.uid).set(
+      {
+        uid: decodedToken.uid,
+        email: decodedToken.email || null,
+        name: decodedToken.name || "",
+        role: "user",
+        lastLoginAt: new Date(),
+        createdAt: admin.firestore.FieldValue.serverTimestamp()
+      },
+      { merge: true }
+    );
+
+    res.json({ success: true });
   } catch (err) {
-    res.status(401).json({ error: "Unauthorized" });
+    console.error('Session login error:', err);
+    res.status(401).json({ error: 'Unauthorized' });
   }
 });
+
 
 
 // For debugging: import ejs to render files manually
@@ -62,25 +108,9 @@ app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 
 // Middleware
-app.use(bodyParser.json());
-app.use(bodyParser.urlencoded({ extended: true }));
-app.use(session({
-  secret: 'techmedic-secret-key',
-  resave: false,
-  saveUninitialized: false
-}));
-app.post('/admin-login', (req, res) => {
-  const { username, password } = req.body;
 
-  if (username === ADMIN_USER && password === ADMIN_PASS) {
-    req.session.isAdmin = true;
-    return res.redirect('/admin');
-  }
 
-  res.render('admin-login', {
-    errorMessage: 'Invalid username or password'
-  });
-});
+
 function requireAdmin(req, res, next) {
   if (req.session.isAdmin) {
     return next();
@@ -92,10 +122,8 @@ function requireAdmin(req, res, next) {
 app.use(express.static(path.join(__dirname, 'public'), { index: false }));
 
 // Database simulation (using JSON files) 
-const PRODUCTS_FILE = 'data/products.json';
-const CART_FILE = 'data/cart.json';
-const ORDERS_FILE = 'data/orders.json';
-const CUSTOMERS_FILE = 'data/customers.json';
+// const PRODUCTS_FILE = 'data/products.json';
+
 
 // Ensure data directory exists
 if (!fs.existsSync('data')) {
@@ -109,54 +137,35 @@ const initializeFile = (filePath, defaultValue = []) => {
   }
 };
 
-initializeFile(PRODUCTS_FILE, [
-  {
-    id: 1,
-    name: "4440 IC",
-    category: "Audio IC",
-    price: 400,
-    description: "High-quality audio amplifier IC",
-    imageURL: "placeholder.svg",
-    features: "Audio IC, H-plus, 14 Pins",
-    quantity: 10,
-    inStock: true
-  },
-  {
-    id: 2,
-    name: "555 IC",
-    category: "Timer IC",
-    price: 300,
-    description: "Versatile timer IC for various applications",
-    imageURL: "placeholder.svg",
-    features: "Timer IC, B-plus, 8 Pins",
-    quantity: 8,
-    inStock: true
-  }
-]);
-initializeFile(CART_FILE);
-initializeFile(ORDERS_FILE);
-initializeFile(CUSTOMERS_FILE);
+// initializeFile(PRODUCTS_FILE, [
+//   {
+//     id: 1,
+//     name: "4440 IC",
+//     category: "Audio IC",
+//     price: 400,
+//     description: "High-quality audio amplifier IC",
+//     imageURL: "placeholder.svg",
+//     features: "Audio IC, H-plus, 14 Pins",
+//     quantity: 10,
+//     inStock: true
+//   },
+//   {
+//     id: 2,
+//     name: "555 IC",
+//     category: "Timer IC",
+//     price: 300,
+//     description: "Versatile timer IC for various applications",
+//     imageURL: "placeholder.svg",
+//     features: "Timer IC, B-plus, 8 Pins",
+//     quantity: 8,
+//     inStock: true
+//   }
+// ]);
+// initializeFile(CART_FILE);
+// initializeFile(ORDERS_FILE);
+// initializeFile(CUSTOMERS_FILE);
 
 // Helper functions to read/write data
-const readData = (filePath) => {
-  try {
-    const data = fs.readFileSync(filePath, 'utf8');
-    return JSON.parse(data);
-  } catch (error) {
-    console.error(`Error reading ${filePath}:`, error);
-    return [];
-  }
-};
-
-const writeData = (filePath, data) => {
-  try {
-    fs.writeFileSync(filePath, JSON.stringify(data, null, 2));
-    return true;
-  } catch (error) {
-    console.error(`Error writing to ${filePath}:`, error);
-    return false;
-  }
-};
 
 const toBoolean = (value, defaultValue = false) => {
   if (value === undefined || value === null || value === '') return defaultValue;
@@ -184,10 +193,8 @@ const computeTotals = (cartItems = []) => {
 // Routes
 
 app.get('/logout', (req, res) => {
-  // Clear Firebase auth cookie
-  res.clearCookie('token');
+  res.clearCookie('session'); // ✅ correct cookie
 
-  // Optional: destroy admin session if any
   if (req.session) {
     req.session.destroy(() => {
       res.redirect('/');
@@ -197,313 +204,413 @@ app.get('/logout', (req, res) => {
   }
 });
 
+
 // Products
-app.get('/products', (req, res) => {
-  const products = readData(PRODUCTS_FILE);
-  res.json(products);
+app.get('/products', async (req, res) => {
+  try {
+    const snapshot = await db.collection("products").get();
+
+    const products = snapshot.docs.map(doc => ({
+      id: doc.id,
+      ...doc.data()
+    }));
+
+    res.json(products);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to load products" });
+  }
 });
+
 app.get('/terms', (req, res) => {
   res.render('terms');
 
 });
-app.get('/products/:id', (req, res) => {
-  const products = readData(PRODUCTS_FILE);
-  const product = products.find(p => p.id === parseInt(req.params.id));
-  
-  if (!product) {
-    return res.status(404).json({ error: 'Product not found' });
+app.get('/products/:id', async (req, res) => {
+  try {
+    const doc = await db.collection("products").doc(req.params.id).get();
+
+    if (!doc.exists) {
+      return res.status(404).json({ error: "Product not found" });
+    }
+
+    res.json({
+      id: doc.id,
+      ...doc.data()
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to load product" });
   }
-  
-  res.json(product);
 });
+
 
 // Cart
-app.get('/cart', (req, res) => {
-  const cart = readData(CART_FILE);
-  // If the client prefers HTML (a browser), render the cart page view.
-  if (req.accepts && req.accepts('html')) {
-    return res.render('cart', { port: PORT });
-  }
-  // Otherwise respond with JSON (API client)
-  res.json(cart);
-});
-
-// Alias for convenience (links that use cart.html)
-app.get('/cart.html', (req, res) => {
-  return res.render('cart', { port: PORT });
-});
-
-app.post('/cart', (req, res) => {
-  const { productId, quantity } = req.body;
-  const products = readData(PRODUCTS_FILE);
-  const cart = readData(CART_FILE);
-  
-  const product = products.find(p => p.id === parseInt(productId));
-  if (!product) {
-    return res.status(404).json({ error: 'Product not found' });
-  }
-  
-  // Verify requested quantity is available
-  const qtyRequested = Math.max(1, parseInt(quantity) || 1);
-  if (typeof product.quantity === 'number' && product.quantity < qtyRequested) {
-    return res.status(400).json({ error: 'Requested quantity not available' });
-  }
-
-  // Check if product already in cart
-  const existingItem = cart.find(item => item.productId === parseInt(productId));
-  if (existingItem) {
-    existingItem.quantity += qtyRequested;
-    // Prevent exceeding availability on server-side cart
-    if (typeof product.quantity === 'number' && existingItem.quantity > product.quantity) {
-      existingItem.quantity = product.quantity;
+app.get('/cart', async (req, res) => {
+  try {
+    const user = res.locals.user;
+    if (!user) {
+      return res.json({ items: [] });
     }
-  } else {
-    cart.push({
-      productId: parseInt(productId),
-      name: product.name,
-      price: product.price,
-      quantity: qtyRequested
+
+    const cartDoc = await db.collection("carts").doc(user.uid).get();
+
+    if (!cartDoc.exists) {
+      return res.json({ items: [] });
+    }
+
+    const data = cartDoc.data();
+
+    res.json({
+      items: Array.isArray(data.items) ? data.items : []
     });
-  }
-  
-  if (writeData(CART_FILE, cart)) {
-    res.json({ success: true, cart });
-  } else {
-    res.status(500).json({ error: 'Failed to update cart' });
+  } catch (err) {
+    console.error("Cart fetch error:", err);
+    res.status(500).json({ error: "Failed to load cart" });
   }
 });
 
-app.delete('/cart/:productId', (req, res) => {
-  const cart = readData(CART_FILE);
-  const updatedCart = cart.filter(item => item.productId !== parseInt(req.params.productId));
-  
-  if (writeData(CART_FILE, updatedCart)) {
-    res.json({ success: true, cart: updatedCart });
-  } else {
-    res.status(500).json({ error: 'Failed to remove item from cart' });
+// Add item to cart
+app.post('/cart', async (req, res) => {
+  try {
+    const user = res.locals.user;
+    if (!user) {
+      return res.status(401).json({ error: "Login required" });
+    }
+
+    const { productId, quantity = 1 } = req.body;
+
+    if (!productId) {
+      return res.status(400).json({ error: "productId is required" });
+    }
+
+    const productRef = db.collection("products").doc(String(productId));
+    const productSnap = await productRef.get();
+
+    if (!productSnap.exists) {
+      return res.status(404).json({ error: "Product not found" });
+    }
+
+    const product = productSnap.data();
+    const cartRef = db.collection("carts").doc(user.uid);
+    const cartSnap = await cartRef.get();
+
+    let items = cartSnap.exists ? cartSnap.data().items || [] : [];
+
+    const index = items.findIndex(
+      i => String(i.productId) === String(productId)
+    );
+
+    if (index >= 0) {
+      items[index].quantity += Number(quantity);
+    } else {
+      items.push({
+        productId: String(productId),
+        name: product.name,
+        price: Number(product.price),
+        quantity: Number(quantity)
+      });
+    }
+
+    await cartRef.set(
+      {
+        items,
+        updatedAt: new Date()
+      },
+      { merge: true }
+    );
+
+    res.json({ success: true, items });
+  } catch (err) {
+    console.error("POST /cart error:", err);
+    res.status(500).json({ error: "Failed to add item to cart" });
   }
 });
+// Update cart item quantity
+app.put('/cart', async (req, res) => {
+  try {
+    const user = res.locals.user;
+    if (!user) return res.status(401).json({ error: "Login required" });
+
+    const { productId, quantity } = req.body;
+    if (!productId || quantity < 1) {
+      return res.status(400).json({ error: "Invalid data" });
+    }
+
+    const cartRef = db.collection("carts").doc(user.uid);
+    const cartSnap = await cartRef.get();
+
+    if (!cartSnap.exists) {
+      return res.json({ items: [] });
+    }
+
+    const items = cartSnap.data().items || [];
+
+    const index = items.findIndex(
+      i => String(i.productId) === String(productId)
+    );
+
+    if (index === -1) {
+      return res.status(404).json({ error: "Item not found in cart" });
+    }
+
+    items[index].quantity = Number(quantity);
+
+    await cartRef.set(
+      { items, updatedAt: new Date() },
+      { merge: true }
+    );
+
+    res.json({ success: true, items });
+  } catch (err) {
+    console.error("PUT /cart error:", err);
+    res.status(500).json({ error: "Failed to update cart" });
+  }
+});
+
+
+
+
+app.delete('/cart/:productId', async (req, res) => {
+  try {
+    const user = res.locals.user;
+    if (!user) return res.status(401).json({ error: "Unauthorized" });
+
+    const cartRef = db.collection("carts").doc(user.uid);
+    const doc = await cartRef.get();
+    if (!doc.exists) return res.json({ success: true });
+
+    const items = doc.data().items.filter(
+      i => String(i.productId) !== String(req.params.productId)
+    );
+
+   await cartRef.set(
+  {
+    items,
+    updatedAt: new Date()
+  },
+  { merge: true }
+);
+
+
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to remove item" });
+  }
+});
+
+
 
 // Checkout
-app.post('/checkout', (req, res) => {
+app.post('/checkout', async (req, res) => {
   const { customerInfo } = req.body;
-  const cart = readData(CART_FILE);
+ const user = res.locals.user;
+ if (!user) return res.status(401).json({ error: "Login required" });
+
+ const cartDoc = await db.collection("carts").doc(user.uid).get();
+ const cart = cartDoc.exists ? (cartDoc.data().items || []) : [];
   
   if (cart.length === 0) {
     return res.status(400).json({ error: 'Cart is empty' });
   }
   
   // Save customer info
-  const customers = readData(CUSTOMERS_FILE);
-  customers.push(customerInfo);
-  writeData(CUSTOMERS_FILE, customers);
+await db.collection("customers").add({
+  ...customerInfo,
+  userId: res.locals.user.uid,
+  createdAt: new Date()
+});
+
   
-  res.json({ success: true, message: 'Checkout successful' });
+// 🔥 CREATE ORDER BEFORE UPI PAYMENT
+
+const normalizedCart = cart.map(item => ({
+  id: item.productId,
+  name: item.name,
+  price: Number(item.price),
+  quantity: Number(item.quantity)
+}));
+
+const totals = computeTotals(normalizedCart);
+
+const orderRef = db.collection("orders").doc();
+const orderId = orderRef.id;
+
+await orderRef.set({
+  orderId,
+  userId: user.uid,
+  customerInfo,
+  products: normalizedCart,
+  subtotal: totals.subtotal,
+  shipping: totals.shipping,
+  total: totals.total,
+  paymentMethod: "manual-upi",
+  paymentStatus: "pending",
+  status: "awaiting_payment",
+  createdAt: new Date()
+});
+
+// ⚠️ DO NOT CLEAR CART HERE
+
+return res.json({
+  success: true,
+  orderId
+});
+
 });
 
 // Payment
-app.post('/payment', (req, res) => {
-  const { paymentMethod, orderDetails, cart: clientCart } = req.body;
-  // Prefer a client-provided cart (checkout page can send localStorage cart). Fallback to server-side cart.json
-  const cart = (Array.isArray(clientCart) && clientCart.length > 0) ? clientCart : readData(CART_FILE);
-  
-  if (!cart || cart.length === 0) {
-    return res.status(400).json({ error: 'Cart is empty' });
+app.post('/payment', async (req, res) => {
+  try {
+    if (!res.locals.user) {
+      return res.status(401).json({ error: "Login required" });
+    }
+
+    const { paymentMethod, orderDetails } = req.body;
+
+    // ❌ UPI handled separately
+    if (paymentMethod === "upi") {
+      return res.status(400).json({ error: "Use UPI payment page" });
+    }
+
+    const cartDoc = await db.collection("carts").doc(res.locals.user.uid).get();
+    const cart = cartDoc.exists ? cartDoc.data().items : [];
+
+    if (!cart || cart.length === 0) {
+      return res.status(400).json({ error: "Cart is empty" });
+    }
+
+    const normalizedCart = cart.map(item => ({
+      id: item.productId,
+      name: item.name,
+      price: Number(item.price) || 0,
+      quantity: Number(item.quantity) || 1
+    }));
+    const invalidItem = normalizedCart.find(i => !i.id);
+if (invalidItem) {
+  return res.status(400).json({
+    error: "Invalid cart item. Product ID missing."
+  });
+}
+
+
+    const orderId = "ORD-" + Date.now();
+    const totals = computeTotals(normalizedCart);
+
+    // ✅ CREATE ORDER
+    await db.collection("orders").doc(orderId).set({
+      orderId,
+      userId: res.locals.user.uid,
+      customerInfo: orderDetails.customerInfo,
+      products: normalizedCart,
+      total: totals.total,
+      paymentMethod,
+      paymentStatus: "completed",
+      status: "confirmed",
+      createdAt: new Date()
+    });
+
+    // ✅ CREATE PAYMENT
+    await db.collection("payments").add({
+      orderId,
+      userId: res.locals.user.uid,
+      method: paymentMethod,
+      amount: totals.total,
+      status: "completed",
+      verifiedBy: "system",
+      createdAt: new Date()
+    });
+
+    // ✅ CLEAR CART
+    await db.collection("carts").doc(res.locals.user.uid).delete();
+
+    res.json({ success: true, orderId });
+  } catch (err) {
+    console.error("Payment error:", err);
+    res.status(500).json({ error: "Payment failed" });
   }
-  
-  // Before creating order, verify stock and decrement product quantities
-  const productsData = readData(PRODUCTS_FILE);
-  const insufficient = [];
-
-  // Build normalized cart representation
-  const normalizedCart = Array.isArray(cart) ? cart.map(item => ({
-    id: item.id || item.productId,
-    name: item.name,
-    price: Number(item.price) || 0,
-    quantity: Number(item.quantity) || 1
-  })) : [];
-
-  normalizedCart.forEach(ci => {
-    const p = productsData.find(pp => pp.id === Number(ci.id));
-    if (!p) {
-      insufficient.push({ id: ci.id, reason: 'Product not found' });
-      return;
-    }
-
-    const available = typeof p.quantity === 'number' ? p.quantity : (p.inStock ? 1 : 0);
-    if (ci.quantity > available) {
-      insufficient.push({ id: ci.id, name: p.name, available, requested: ci.quantity });
-    }
-  });
-
-  if (insufficient.length > 0) {
-    return res.status(400).json({ error: 'Insufficient stock', details: insufficient });
-  }
-
-  // decrement stock for each item now (persist changes)
-  normalizedCart.forEach(ci => {
-    const pIndex = productsData.findIndex(pp => pp.id === Number(ci.id));
-    if (pIndex !== -1) {
-      const p = productsData[pIndex];
-      if (typeof p.quantity === 'number') {
-        p.quantity = Math.max(0, Number(p.quantity) - Number(ci.quantity));
-        p.inStock = p.quantity > 0;
-      } else if (p.inStock) {
-        // if no quantity is maintained but inStock true, flip to false when purchased
-        p.inStock = false;
-      }
-      productsData[pIndex] = p;
-    }
-  });
-
-  // save updated products
-  writeData(PRODUCTS_FILE, productsData);
-
-  // Create order
-  const orders = readData(ORDERS_FILE);
-  const orderId = 'ORD-' + Date.now();
-  
-  const totals = computeTotals(cart);
-
-  const order = {
-    orderId,
-    customerInfo: orderDetails.customerInfo,
-    products: cart,
-    subtotal: totals.subtotal,
-    shipping: totals.shipping,
-    total: totals.total,
-    paymentMethod,
-    paymentStatus: 'completed',
-    date: new Date().toISOString(),
-    status: 'confirmed'
-  };
-  
-  orders.push(order);
-  writeData(ORDERS_FILE, orders);
-  
-  // Clear cart
-  writeData(CART_FILE, []);
-
-  res.json({ 
-    success: true, 
-    message: 'Payment successful', 
-    orderId 
-  });
 });
+
 
 app.post('/confirm-upi', async (req, res) => {
   try {
-    // Accept any payload from client. Try multiple keys for cart to be flexible with frontend.
-    const { utr, upi, amount, customer } = req.body || {};
-    const body = req.body || {};
-
-    const possibleCarts = [
-      body.cart,
-      body.clientCart,
-      body.client_cart,
-      (body.payload && body.payload.cart),
-      (body.order && body.order.cart)
-    ];
-
-    let clientCartArray = [];
-    for (const c of possibleCarts) {
-      if (Array.isArray(c) && c.length > 0) {
-        clientCartArray = c;
-        break;
-      }
+    if (!res.locals.user) {
+      return res.status(401).json({ error: "Login required" });
     }
 
-    // Fallback to server-side cart.json if no cart provided by client
-    if (!Array.isArray(clientCartArray) || clientCartArray.length === 0) {
-      clientCartArray = readData(CART_FILE) || [];
+    const { orderId, utr, upi, amount } = req.body;
+
+    if (!orderId || !utr) {
+      return res.status(400).json({ error: "Missing orderId or UTR" });
     }
 
-    const normalizedCart = Array.isArray(clientCartArray)
-      ? clientCartArray.map(item => ({
-          id: item && (item.id || item.productId) ? (item.id || item.productId) : undefined,
-          name: item && (item.name || item.productName) ? (item.name || item.productName) : (item && item.title) || 'Item',
-          price: Number(item && (item.price || item.unitPrice || item.rate)) || 0,
-          quantity: Number(item && (item.quantity || item.qty || item.count)) || 1
-        }))
-      : [];
+    // 1️⃣ Fetch existing order
+    const orderRef = db.collection("orders").doc(orderId);
+    const orderSnap = await orderRef.get();
 
-    // Validate availability and decrement product quantities before recording the order
-    const productsData2 = readData(PRODUCTS_FILE);
-    const insufficient2 = [];
-    normalizedCart.forEach(ci => {
-      const p = productsData2.find(pp => pp.id === Number(ci.id));
-      if (!p) {
-        insufficient2.push({ id: ci.id, reason: 'Product not found' });
-        return;
-      }
-      const available = typeof p.quantity === 'number' ? p.quantity : (p.inStock ? 1 : 0);
-      if (ci.quantity > available) {
-        insufficient2.push({ id: ci.id, name: p.name, available, requested: ci.quantity });
-      }
+    if (!orderSnap.exists) {
+      return res.status(404).json({ error: "Order not found" });
+    }
+
+    const order = orderSnap.data();
+
+ if (order.paymentStatus === "completed") {
+  return res.status(400).json({ error: "Order already paid" });
+}
+
+if (order.paymentStatus === "pending_verification") {
+  return res.status(400).json({ error: "Payment already submitted for verification" });
+}
+
+
+    // 2️⃣ Prevent UTR reuse
+    const existingUTR = await db
+      .collection("payments")
+      .where("utr", "==", utr)
+      .limit(1)
+      .get();
+
+    if (!existingUTR.empty) {
+      return res.status(400).json({ error: "UTR already used" });
+    }
+
+    // 3️⃣ Update order (DO NOT CREATE NEW ORDER)
+    await orderRef.update({
+      utr,
+      upiId: upi || null,
+      paymentMethod: "manual-upi",
+      paymentStatus: "pending_verification",
+      status: "under_verification"
     });
 
-    if (insufficient2.length > 0) {
-      return res.status(400).json({ error: 'Insufficient stock', details: insufficient2 });
-    }
-
-    normalizedCart.forEach(ci => {
-      const pIndex = productsData2.findIndex(pp => pp.id === Number(ci.id));
-      if (pIndex !== -1) {
-        const p = productsData2[pIndex];
-        if (typeof p.quantity === 'number') {
-          p.quantity = Math.max(0, Number(p.quantity) - Number(ci.quantity));
-          p.inStock = p.quantity > 0;
-        } else if (p.inStock) {
-          p.inStock = false;
-        }
-        productsData2[pIndex] = p;
-      }
-    });
-
-    writeData(PRODUCTS_FILE, productsData2);
-
-    const totals = computeTotals(normalizedCart);
-    const orderId = 'ORD-' + Date.now();
-
-    const orders = readData(ORDERS_FILE);
-    const orderRecord = {
+    // 4️⃣ Create payment record
+    await db.collection("payments").add({
       orderId,
-      utr: typeof utr === 'string' ? utr.trim() : (utr || ''),
-      upiId: typeof upi === 'string' ? upi.trim() : null,
-      reportedAmount: typeof amount === 'number' ? amount : Number(amount) || totals.total,
-      customerInfo: customer || null,
-      products: normalizedCart,
-      subtotal: totals.subtotal,
-      shipping: totals.shipping,
-      total: totals.total,
-      paymentMethod: 'manual-upi',
-      // Start as pending verification — admin must confirm
-      paymentStatus: 'pending_verification',
-      status: 'under_verification',
-      date: new Date().toISOString()
-    };
+      userId: res.locals.user.uid,
+      method: "manual-upi",
+      utr,
+      reportedAmount: Number(amount) || null,
+      amount: order.total,
+      status: "pending_verification",
+      createdAt: new Date()
+    });
 
-    orders.push(orderRecord);
-    if (!writeData(ORDERS_FILE, orders)) {
-      return res.status(500).json({ error: 'Failed to save order' });
-    }
+await db.collection("carts").doc(res.locals.user.uid).delete();
 
-    // Clear server-side cart placeholder to mimic checkout flow
-    writeData(CART_FILE, []);
+    return res.json({
+      success: true,
+      orderId,
+      paymentStatus: "pending_verification"
+    });
 
-    // For browser/form submissions, redirect to the UPI-specific success page that notes pending verification.
-    const acceptHeader = req.headers && req.headers.accept ? String(req.headers.accept) : '';
-    if (acceptHeader.includes('text/html')) {
-      return res.redirect(`/upi-payment-success?orderId=${encodeURIComponent(orderId)}&utr=${encodeURIComponent(orderRecord.utr || '')}`);
-    }
-
-    // For API clients, return JSON success response with order details (pending verification)
-    return res.json({ success: true, orderId, paymentStatus: orderRecord.paymentStatus });
-  } catch (error) {
-    console.error('Error processing manual UPI confirmation:', error);
-    res.status(500).json({ error: 'Failed to process payment confirmation' });
+  } catch (err) {
+    console.error("confirm-upi error:", err);
+    return res.status(500).json({ error: "Failed to confirm UPI payment" });
   }
 });
+
+
+
 
 app.get("/signup", (req, res) => {
   res.render("signup");
@@ -514,143 +621,158 @@ app.get("/login", (req, res) => {
 });
 
 // Admin routes
-app.get('/admin/products', requireAdmin, (req, res) => {
-  const products = readData(PRODUCTS_FILE);
-  res.json(products);
+app.get('/admin/products', requireAdmin, async (req, res) => {
+  try {
+    const snapshot = await db.collection("products").get();
+    const products = snapshot.docs.map(doc => ({
+      id: doc.id,
+      ...doc.data()
+    }));
+    res.json(products);
+  } catch (err) {
+    res.status(500).json({ error: "Failed to load products" });
+  }
 });
+app.post('/admin/products', requireAdmin, async (req, res) => {
+  try {
+    const { name, category, price, description, imageURL, features, quantity } = req.body;
 
-app.post('/admin/products', requireAdmin, (req, res) => {
- const { name, category, price, description, imageURL, features, inStock, quantity } = req.body;
-  console.log("IMAGE-URL-RECIEVED:",imageURL);
-  const products = readData(PRODUCTS_FILE);
-  
-  const newId = products.length > 0 ? Math.max(...products.map(p => p.id)) + 1 : 1;
-  
-  const newProduct = {
-    id: newId,
-    name,
-    category,
-    price: parseFloat(price),
-    description,
-    imageURL: imageURL || 'placeholder.svg',
-    features,
-    quantity: Number.isFinite(Number(quantity)) ? Math.max(0, parseInt(quantity)) : (toBoolean(inStock, true) ? 1 : 0),
-    inStock: (Number.isFinite(Number(quantity)) ? Number(quantity) > 0 : toBoolean(inStock, true))
-  };
-  
-  products.push(newProduct);
-  
-  if (writeData(PRODUCTS_FILE, products)) {
-    res.json({ success: true, product: newProduct });
-  } else {
-    res.status(500).json({ error: 'Failed to add product' });
+    const ref = await db.collection("products").add({
+      name,
+      category,
+      price: Number(price),
+      description,
+      imageURL: imageURL || "placeholder.svg",
+      features,
+      quantity: Number(quantity),
+      inStock: Number(quantity) > 0,
+      createdAt: new Date()
+    });
+
+    res.json({ success: true, id: ref.id });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to add product" });
+  }
+});
+app.put('/admin/products/:id', requireAdmin, async (req, res) => {
+  try {
+    const { name, category, price, description, imageURL, features, quantity } = req.body;
+
+    await db.collection("products").doc(req.params.id).update({
+      name,
+      category,
+      price: Number(price),
+      description,
+      imageURL,
+      features,
+      quantity: Number(quantity),
+      inStock: Number(quantity) > 0
+    });
+
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to update product" });
+  }
+});
+app.delete('/admin/products/:id', requireAdmin, async (req, res) => {
+  try {
+    await db.collection("products").doc(req.params.id).delete();
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to delete product" });
   }
 });
 
-app.put('/admin/products/:id', requireAdmin, (req, res) => {
-  const productId = parseInt(req.params.id);
-  const { name, category, price, description, imageURL, features, inStock, quantity } = req.body;
-  const products = readData(PRODUCTS_FILE);
   
-  const productIndex = products.findIndex(p => p.id === productId);
-  if (productIndex === -1) {
-    return res.status(404).json({ error: 'Product not found' });
-  }
-  
-  products[productIndex] = {
-    ...products[productIndex],
-    name,
-    category,
-    price: parseFloat(price),
-    description,
-    imageURL: imageURL || 'placeholder.svg',
-    features,
-    quantity: Number.isFinite(Number(quantity)) ? Math.max(0, parseInt(quantity)) : products[productIndex].quantity,
-    inStock: (Number.isFinite(Number(quantity)) ? (Number(quantity) > 0) : toBoolean(inStock, products[productIndex].inStock !== undefined ? products[productIndex].inStock : true))
-  };
-  
-  if (writeData(PRODUCTS_FILE, products)) {
-    res.json({ success: true, product: products[productIndex] });
-  } else {
-    res.status(500).json({ error: 'Failed to update product' });
-  }
-});
 
-app.delete('/admin/products/:id', requireAdmin, (req, res) => {
-  const productId = parseInt(req.params.id);
-  const products = readData(PRODUCTS_FILE);
-  
-  const updatedProducts = products.filter(p => p.id !== productId);
-  
-  if (writeData(PRODUCTS_FILE, updatedProducts)) {
-    res.json({ success: true, message: 'Product deleted successfully' });
-  } else {
-    res.status(500).json({ error: 'Failed to delete product' });
-  }
-});
 
-app.get('/admin/orders', requireAdmin, (req, res) => {
-  const orders = readData(ORDERS_FILE);
+
+app.get('/admin/orders', requireAdmin, async (req, res) => {
+  const snapshot = await db
+    .collection("orders")
+    .orderBy("createdAt", "desc")
+    .get();
+
+  const orders = snapshot.docs.map(doc => doc.data());
   res.json(orders);
 });
 
-app.put('/admin/orders/:orderId/verify', requireAdmin,(req, res) => {
-  const { orderId } = req.params;
-  const orders = readData(ORDERS_FILE);
 
-  const index = orders.findIndex(order => {
-    const id = order.orderId || order.id || '';
-    return String(id) === String(orderId);
-  });
+app.put('/admin/orders/:orderId/verify', requireAdmin, async (req, res) => {
+  try {
+    const { orderId } = req.params;
 
-  if (index === -1) {
-    return res.status(404).json({ error: 'Order not found' });
+    // 1️⃣ Update order
+    await db.collection("orders").doc(orderId).update({
+      paymentStatus: "completed",
+      status: "confirmed",
+      verifiedAt: new Date()
+    });
+
+    // 2️⃣ Update payment
+    const paymentSnap = await db
+      .collection("payments")
+      .where("orderId", "==", orderId)
+      .limit(1)
+      .get();
+
+    if (!paymentSnap.empty) {
+      await paymentSnap.docs[0].ref.update({
+        status: "completed",
+        verifiedBy: req.session.isAdmin ? "admin" : null,
+        verifiedAt: new Date()
+      });
+    }
+
+    res.json({ success: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to verify order" });
   }
-
-  const updatedOrder = {
-    ...orders[index],
-    paymentStatus: 'completed',
-    status: 'confirmed',
-    verifiedAt: new Date().toISOString()
-  };
-
-  orders[index] = updatedOrder;
-
-  if (!writeData(ORDERS_FILE, orders)) {
-    return res.status(500).json({ error: 'Failed to update order' });
-  }
-
-  res.json({ success: true, order: updatedOrder });
 });
 
-app.get('/orders', (req, res) => {
-  const email = (req.query.email || '').toString().trim().toLowerCase();
-  if (!email) {
-    return res.status(400).json({ error: 'Email is required' });
+
+
+app.get('/orders', async (req, res) => {
+  try {
+    const user = res.locals.user;
+
+    if (!user) {
+      return res.status(401).json({ error: 'Login required' });
+    }
+
+    const snapshot = await db
+      .collection("orders")
+      .where("userId", "==", user.uid)
+      .orderBy("createdAt", "desc")
+      .get();
+
+    const orders = snapshot.docs.map(doc => doc.data());
+
+    res.json({ orders });
+  } catch (err) {
+    console.error('Fetch orders error:', err);
+    res.status(500).json({ error: 'Failed to fetch orders' });
   }
-
-  const orders = readData(ORDERS_FILE);
-  const matchingOrders = orders
-    .filter(order => {
-      const orderEmail = order && order.customerInfo && order.customerInfo.email
-        ? String(order.customerInfo.email).trim().toLowerCase()
-        : '';
-      return orderEmail === email;
-    })
-    .sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
-
-  return res.json({ orders: matchingOrders });
 });
 
-app.get('/orders/:orderId', (req, res) => {
-  const { orderId } = req.params;
-  const orders = readData(ORDERS_FILE);
-  const order = orders.find(o => o.orderId === orderId || o.id === orderId);
-  if (!order) {
-    return res.status(404).json({ error: 'Order not found' });
+
+
+app.get('/orders/:orderId', async (req, res) => {
+  try {
+    const { orderId } = req.params;
+
+    const doc = await db.collection("orders").doc(orderId).get();
+    if (!doc.exists) {
+      return res.status(404).json({ error: "Order not found" });
+    }
+
+    res.json(doc.data());
+  } catch (err) {
+    res.status(500).json({ error: "Failed to fetch order" });
   }
-  res.json(order);
 });
+
 
 // Serve the main page
 app.get('/', (req, res) => {
@@ -782,46 +904,33 @@ const server = app.listen(PORT, function() {
 });
 
 // Sync cart endpoint: client sends cart and server writes it to server-side cart.json
-app.post('/sync-cart', (req, res) => {
-  const { cart } = req.body;
-  if (!Array.isArray(cart)) return res.status(400).json({ error: 'Cart must be an array' });
-  if (!writeData(CART_FILE, cart)) return res.status(500).json({ error: 'Failed to sync cart' });
-  res.json({ success: true });
-});
 
 // Admin login POST route
 app.post('/admin-login', (req, res) => {
   const { username, password } = req.body;
-  const ADMIN_USER = 'thedreamstore@admin';
-  const ADMIN_PASS = 'creationmbd@7579';
+
   if (username === ADMIN_USER && password === ADMIN_PASS) {
     req.session.isAdmin = true;
     return res.redirect('/admin');
   }
-  res.render('admin-login', { errorMessage: 'Invalid username or password.' });
+
+  res.render('admin-login', {
+    errorMessage: 'Invalid username or password'
+  });
 });
+
 
 // Delete an order (admin)
-app.delete('/admin/orders/:orderId', requireAdmin, (req, res) => {
-  const { orderId } = req.params;
-  const orders = readData(ORDERS_FILE);
+app.delete('/admin/orders/:orderId', requireAdmin, async (req, res) => {
+  try {
+    const { orderId } = req.params;
 
-  const index = orders.findIndex(order => {
-    const id = order.orderId || order.id || '';
-    return String(id) === String(orderId);
-  });
+    await db.collection("orders").doc(orderId).delete();
 
-  if (index === -1) {
-    return res.status(404).json({ error: 'Order not found' });
+    res.json({ success: true, message: "Order deleted" });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to delete order" });
   }
-
-  // Remove the order
-  orders.splice(index, 1);
-
-  if (!writeData(ORDERS_FILE, orders)) {
-    return res.status(500).json({ error: 'Failed to delete order' });
-  }
-
-  return res.json({ success: true, message: 'Order deleted' });
-
 });
+

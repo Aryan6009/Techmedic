@@ -17,7 +17,9 @@
 <body>
   <div class="card">
     <div class="title">Your Order Has Been Successfully Placed.</div>
-    <div id="desc" class="desc">Your Order Has Been Placed Successfully. You can check your order status anytime using your email address.</div>
+   <div id="desc" class="desc">
+  Your order has been placed successfully. You can track its status anytime from <strong>My Orders</strong>.
+</div>
     <div style="margin-top:8px">Order ID: <span id="order-id" class="order-id">—</span></div>
     <div style="margin-top:10px">UTR/Transaction Ref: <strong id="order-utr">—</strong></div>
     <div id="order-summary" style="margin-top:12px;color:#324048"></div>
@@ -41,8 +43,14 @@
         const res = await fetch(`/orders/${encodeURIComponent(orderId)}`);
         if (!res.ok) throw new Error('Order not found');
         const order = await res.json();
+        if (order.createdAt?.seconds) {
+  const date = new Date(order.createdAt.seconds * 1000);
+  document.title = `Order ${orderId} · ${date.toLocaleDateString('en-IN')}`;
+}
         if (order.utr) document.getElementById('order-utr').textContent = order.utr;
-        if (order.customerInfo) document.getElementById('desc').textContent = `Thank you, ${order.customerInfo.firstName || ''} ${order.customerInfo.lastName || ''}. You can check your order and payment status using your email - ${order.customerInfo.email || 'your email'} in My Orders.`;
+        if (order.customerInfo)document.getElementById('desc').textContent =
+`Thank you, ${order.customerInfo?.firstName || ''} ${order.customerInfo?.lastName || ''}.
+You can track your order status anytime from My Orders.`;
   const products = (order.products || []).map(p => `${p.name} (x${p.quantity || 1})`).join(', ');
   const subtotal = (order.products || []).reduce((s,i)=> s + (i.price * (i.quantity||1)),0);
   const shipping = typeof order.shipping === 'number' ? order.shipping : (subtotal > 0 ? 70 : 0);
@@ -51,9 +59,12 @@
   if (shipping > 0) summaryParts.push(`Shipping: ₹${shipping}`);
   summaryParts.push(`Total: ₹${total}`);
   document.getElementById('order-summary').textContent = summaryParts.join(' · ');
-      } catch (err) {
-        console.error(err);
-      }
+      }catch (err) {
+  console.error(err);
+  document.getElementById('desc').textContent =
+    'We could not load your order details. Please visit My Orders.';
+}
+
         // Poll for status updates (shows verified state once admin confirms)
         const statusEl = document.getElementById('order-status');
         async function pollStatus(){
@@ -61,8 +72,12 @@
             const r = await fetch(`/orders/${encodeURIComponent(orderId)}`);
             if(!r.ok) return;
             const o = await r.json();
-            if(o.status === 'confirmed' || o.paymentStatus === 'completed'){
-              statusEl.textContent = 'Verified';
+          if (
+  o.status === 'confirmed' ||
+  o.paymentStatus === 'completed'
+) {
+
+              statusEl.textContent = 'Payment Verified';
               statusEl.style.background = '#ecfdf5';
               statusEl.style.color = '#065f46';
               statusEl.style.border = '1px solid #bbf7d0';
@@ -73,11 +88,20 @@
               statusEl.style.border = '';
             }
           }catch(e){ console.error(e); }
+
+
         }
         // start polling every 3s for up to 2 minutes
-        let polls = 0;
-        const pollInterval = setInterval(()=>{ polls++; pollStatus(); if(polls>40) clearInterval(pollInterval); }, 3000);
+       let polls = 0;
+const pollInterval = setInterval(() => {
+  polls++;
+  pollStatus();
+  if (polls > 40) clearInterval(pollInterval);
+}, 3000);
+
     })();
   </script>
 </body>
+<script src="/js/cart-badge.js"></script>
+
 </html>

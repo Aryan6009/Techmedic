@@ -122,11 +122,13 @@
         const userCred = await auth.signInWithEmailAndPassword(email, password);
         const token = await userCred.user.getIdToken();
 
-        await fetch("/sessionLogin", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ token })
-        });
+    await fetch("/sessionLogin", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  credentials: "include",   // 🔥 THIS IS THE MISSING LINE
+  body: JSON.stringify({ token })
+});
+
 
         window.location.href = "/";
       } catch (err) {

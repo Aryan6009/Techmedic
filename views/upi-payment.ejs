@@ -167,6 +167,15 @@
 
       <script>
         (function(){
+          // ✅ READ orderId FROM URL (GLOBAL TO THIS SCRIPT)
+const params = new URLSearchParams(window.location.search);
+const orderId = params.get("orderId");
+
+if (!orderId) {
+  alert("Invalid payment link. Order ID missing.");
+  throw new Error("orderId missing in URL");
+}
+
           // Scoped JS for the payment section. No external deps.
           const section = document.getElementById('payment-section');
           const qrSim = section.querySelector('.qr-sim');
@@ -195,32 +204,41 @@
           // initial paint
           paintQR();
 
-          // Try to read payload from localStorage (set by checkout page)
-          let payload = null;
-          try {
-            const raw = localStorage.getItem('upiPaymentPayload');
-            if (raw) payload = JSON.parse(raw);
-          } catch (e) { payload = null; }
+         async function loadOrder() {
+  try {
+    const res = await fetch(`/orders/${orderId}`, {
+      credentials: 'include'
+    });
 
-          // Display amount and optionally customer info from payload
-          if (payload && payload.amount != null) {
-            const amtEl = section.querySelector('.amount-bubble');
-            amtEl.textContent = '₹' + Number(payload.amount).toLocaleString('en-IN', {minimumFractionDigits:2,maximumFractionDigits:2});
-          }
-          if (!payload) {
-            showMsg('We could not find your checkout details. Please return to the checkout page and try again.', 'error');
-            confirmBtn.setAttribute('disabled', 'disabled');
-          }
+    if (!res.ok) throw new Error("Order not found");
 
-          if (payload && payload.customer) {
-            const c = payload.customer;
-            // Show a subtle short summary under UPI ID
-            const note = document.createElement('div'); note.className='hint'; note.style.marginTop='6px';
-            note.textContent = `Payer: ${c.firstName || ''} ${c.lastName || ''}` + (c.email ? ` — ${c.email}` : '');
-            const upiInfo = section.querySelector('.upi-info');
-            upiInfo.appendChild(note);
-          }
+    const order = await res.json();
 
+    // ✅ Show amount from Firestore order
+    document.querySelector('.amount-bubble').textContent =
+      '₹' + Number(order.total).toLocaleString('en-IN', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+
+    return order;
+  } catch (err) {
+    showMsg(
+      'Invalid or expired payment link. Please retry checkout.',
+      'error'
+    );
+    confirmBtn.disabled = true;
+    throw err;
+  }
+}
+
+// ✅ LOAD ORDER ON PAGE LOAD
+let orderData;
+loadOrder().then(o => orderData = o);
+
+      
+
+    
           // copy to clipboard
           copyBtn.addEventListener('click', async function(){
             const text = upiIdEl.textContent.trim();
@@ -282,7 +300,7 @@
               const res = await fetch('/confirm-upi', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ utr, upi: upiIdEl.textContent.trim(), amount, customer, clientCart: cart })
+                body: JSON.stringify({ utr, upi: upiIdEl.textContent.trim(), orderId, amount, customer, clientCart: cart })
               });
               const d = await res.json();
               setLoading(false);

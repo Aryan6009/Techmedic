@@ -733,54 +733,7 @@ By placing this order, you agree to our
   </div>
 
   <script>
-    function loadOrderSummary() {
-      const cart = typeof getCart === 'function'
-        ? getCart()
-        : JSON.parse(localStorage.getItem('cart') || '[]');
-      const orderItems = document.getElementById('order-items');
-      const orderTotals = document.getElementById('order-totals');
-      
-      if (cart.length === 0) {
-        orderItems.innerHTML = '<p>Your cart is empty</p>';
-        orderTotals.innerHTML = '';
-        return;
-      }
-      
-      let subtotal = 0;
-      orderItems.innerHTML = '';
-      
-      cart.forEach(item => {
-        const itemTotal = item.price * item.quantity;
-        subtotal += itemTotal;
-        
-        const orderItem = document.createElement('div');
-        orderItem.className = 'order-item';
-        orderItem.innerHTML = `
-          <span>${item.name} x ${item.quantity}</span>
-          <span>₹${itemTotal}</span>
-        `;
-        orderItems.appendChild(orderItem);
-      });
-      
-      const shipping = subtotal > 0 ? 70 : 0;
-      const total = subtotal + shipping;
-      
-      orderTotals.innerHTML = `
-        <div class="order-item">
-          <span>Subtotal:</span>
-          <span>₹${subtotal}</span>
-        </div>
-        <div class="order-item">
-          <span>Shipping:</span>
-          <span>₹${shipping}</span>
-        </div>
-        <div class="order-item order-total">
-          <span>Total:</span>
-          <span>₹${total}</span>
-        </div>
-      `;
-    }
-    
+  
     const checkoutForm = document.getElementById('checkout-form');
     const proceedUpiBtn = document.getElementById('proceed-upi-btn');
     const codBtn = document.getElementById('cod-btn');
@@ -843,13 +796,10 @@ By placing this order, you agree to our
         phone: document.getElementById('phone').value.trim()
       };
 
-      try {
-        localStorage.setItem('customerInfo', JSON.stringify(formData));
-      } catch (err) {
-        console.warn('Unable to persist customer info', err);
-      }
 
-      let cart = typeof getCart === 'function' ? getCart() : JSON.parse(localStorage.getItem('cart') || '[]');
+      const res = await fetch('/cart', { credentials: 'include' });
+const data = await res.json();
+const cart = data.items || [];
       if (!cart || cart.length === 0) {
         const fallbackCart = await fetchServerCartFallback();
         if (Array.isArray(fallbackCart) && fallbackCart.length > 0) {
@@ -874,32 +824,38 @@ By placing this order, you agree to our
         total
       };
     }
+if (proceedUpiBtn) {
+  proceedUpiBtn.addEventListener('click', async function () {
+    setPaymentMethod('upi');
 
-    if (proceedUpiBtn) {
-      proceedUpiBtn.addEventListener('click', async function() {
-        setPaymentMethod('upi');
-        const context = await gatherCheckoutContext();
-        if (!context) return;
+    const context = await gatherCheckoutContext();
+    if (!context) return;
 
-        const payload = {
-          customer: context.formData,
-          cart: context.cart,
-          subtotal: context.subtotal,
-          shipping: context.shipping,
-          amount: context.total,
-          createdAt: new Date().toISOString()
-        };
-
-        try {
-          localStorage.setItem('upiPaymentPayload', JSON.stringify(payload));
-        } catch (err) {
-          console.warn('Unable to persist UPI payload', err);
-        }
-
-        await syncCartWithServer(context.cart);
-        window.location.href = '/upi-payment';
+    try {
+      // ✅ CREATE ORDER FIRST (SERVER SIDE)
+      const res = await fetch('/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          customerInfo: context.formData
+        })
       });
+
+      const data = await res.json();
+
+      if (!res.ok || !data.success || !data.orderId) {
+        throw new Error(data.error || 'Failed to create order');
+      }
+
+      // ✅ Redirect WITH orderId
+      window.location.href = `/upi-payment?orderId=${encodeURIComponent(data.orderId)}`;
+
+    } catch (err) {
+      alert('Unable to proceed to payment: ' + err.message);
     }
+  });
+}
 
     if (codBtn) {
       codBtn.addEventListener('click', async function() {
@@ -907,7 +863,6 @@ By placing this order, you agree to our
         const context = await gatherCheckoutContext();
         if (!context) return;
 
-        await syncCartWithServer(context.cart);
 
         try {
           const response = await fetch('/payment', {
@@ -943,7 +898,6 @@ By placing this order, you agree to our
     
     // Initialize checkout page
     document.addEventListener('DOMContentLoaded', function() {
-      loadOrderSummary();
       // renderCartDrawer and updateCartCount are in shared partial
       setPaymentMethod(selectedMethod);
     });
@@ -1249,23 +1203,7 @@ document.addEventListener("DOMContentLoaded", function () {
         });
 
         // Cart functionality: dynamic badge from localStorage and open drawer on click
-        function updateCartCount() {
-            const cart = JSON.parse(localStorage.getItem('cart') || '[]');
-            const count = cart.reduce((s, it) => s + (Number(it.quantity) || 0), 0);
-            const cartEl = document.getElementById('cart-count');
-            const mobileEl = document.getElementById('mobile-cart-count');
-            if (cartEl) cartEl.textContent = count;
-            if (mobileEl) mobileEl.textContent = count;
-            if (cartEl && mobileEl) {
-              if (count > 0) {
-                cartEl.style.display = 'flex';
-                mobileEl.style.display = 'flex';
-              } else {
-                cartEl.style.display = 'none';
-                mobileEl.style.display = 'none';
-              }
-            }
-        }
+      
 
         // Ensure clicking the cart opens the drawer (openCart defined earlier)
         const cartBtn = document.getElementById('cart-button');
@@ -1276,5 +1214,59 @@ document.addEventListener("DOMContentLoaded", function () {
         // Initialize cart badge
         updateCartCount();
     </script>
+    <script>
+async function loadOrderSummaryFromServer() {
+  const res = await fetch('/cart', { credentials: 'include' });
+  const data = await res.json();
+  const cart = data.items || [];
+
+  const orderItems = document.getElementById('order-items');
+  const orderTotals = document.getElementById('order-totals');
+
+  orderItems.innerHTML = '';
+  orderTotals.innerHTML = '';
+
+  if (!cart.length) {
+    orderItems.innerHTML = '<p>Your cart is empty</p>';
+    return;
+  }
+
+  let subtotal = 0;
+
+  cart.forEach(item => {
+    const itemTotal = item.price * item.quantity;
+    subtotal += itemTotal;
+
+    orderItems.innerHTML += `
+      <div class="order-item">
+        <span>${item.name} × ${item.quantity}</span>
+        <span>₹${itemTotal}</span>
+      </div>
+    `;
+  });
+
+  const shipping = subtotal > 0 ? 70 : 0;
+  const total = subtotal + shipping;
+
+  orderTotals.innerHTML = `
+    <div class="order-item">
+      <span>Subtotal</span>
+      <span>₹${subtotal}</span>
+    </div>
+    <div class="order-item">
+      <span>Shipping</span>
+      <span>₹${shipping}</span>
+    </div>
+    <div class="order-item order-total">
+      <span>Total</span>
+      <span>₹${total}</span>
+    </div>
+  `;
+}
+
+document.addEventListener('DOMContentLoaded', loadOrderSummaryFromServer);
+</script>
+
 </body>
+
 </html>

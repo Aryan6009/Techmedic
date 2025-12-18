@@ -114,27 +114,28 @@
     firebase.initializeApp(firebaseConfig);
     const auth = firebase.auth();
 
-    async function signupUser() {
-      const email = document.getElementById("email").value;
-      const password = document.getElementById("password").value;
+     async function signupUser() {
+    const email = document.getElementById("email").value;
+    const password = document.getElementById("password").value;
 
-      try {
-        const userCred =
-          await auth.createUserWithEmailAndPassword(email, password);
+    try {
+      const userCred =
+        await auth.createUserWithEmailAndPassword(email, password);
 
-        const token = await userCred.user.getIdToken();
+      const token = await userCred.user.getIdToken();
 
-        await fetch("/sessionLogin", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ token })
-        });
+      await fetch("/sessionLogin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include", // 🔥 REQUIRED
+        body: JSON.stringify({ token })
+      });
 
-        window.location.href = "/";
-      } catch (err) {
-        document.getElementById("msg").innerText = err.message;
-      }
+      window.location.href = "/";
+    } catch (err) {
+      document.getElementById("msg").innerText = err.message;
     }
+  }
   </script>
 
 </body>

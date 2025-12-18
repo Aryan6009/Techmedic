@@ -667,8 +667,9 @@
             <div class="product-price">₹${product.price}</div>
             <div class="product-actions">
               ${((typeof product.quantity === 'number' && product.quantity > 0) || (product.inStock && typeof product.quantity !== 'number')) ? `
-                <button class="btn btn-add-cart" onclick="addToCart(${product.id})">Add to Cart</button>
-                <button class="btn btn-buy-now" onclick="buyNow(${product.id})">Buy Now</button>
+               <button class="btn btn-add-cart" onclick="addToCart('${product.id}')">Add to Cart</button>
+<button class="btn btn-buy-now" onclick="buyNow('${product.id}')">Buy Now</button>
+
               ` : `
                 <button class="btn" disabled style="background:#e2e8f0; color:#94a3b8; cursor:not-allowed; border:1px solid rgba(0,0,0,0.06);">Out of Stock</button>
               `}
@@ -692,122 +693,78 @@
       renderProducts(filteredProducts);
     });
 
-    // Cart functions
-    function addToCart(productId) {
-      const product = products.find(p => p.id === productId);
-      if (!product) return;
-      // Prevent adding out-of-stock products
-      const qty = typeof product.quantity === 'number' ? Number(product.quantity) : (product.inStock ? 1 : 0);
-      if (qty <= 0) {
-        try { alert('This product is currently out of stock and cannot be added to cart.'); } catch(e){}
-        return;
-      }
-
-      // Get existing cart from localStorage
-      let cart = JSON.parse(localStorage.getItem('cart')) || [];
-
-      // Check if product already in cart
-      const existingItem = cart.find(item => item.id === productId);
-      // make sure we don't add more than available
-      if (existingItem) {
-        if (typeof product.quantity === 'number' && (existingItem.quantity + 1) > product.quantity) {
-          try { alert('Cannot add more than available stock'); } catch(e){}
-          return;
-        }
-        existingItem.quantity += 1;
-      } else {
-        cart.push({
-          id: product.id,
-          name: product.name,
-          price: product.price,
-          quantity: 1
-        });
-      }
-
-      // Save to localStorage
-      localStorage.setItem('cart', JSON.stringify(cart));
-
-      // Update cart badge / drawer immediately
-      try { updateCartBadge(); } catch(e){}
-      if (typeof updateCartCount === 'function') try { updateCartCount(); } catch(e){}
-      if (typeof renderCartDrawer === 'function') try { renderCartDrawer(); } catch(e){}
-
-      // Show a small confirmation alert to the user
-      try {
-        alert('Product added to cart');
-      } catch (e) {
-        // ignore if alerts are blocked
-      }
-    }
-
-    function buyNow(productId) {
-      // Prevent buying out-of-stock items
-      const product = products.find(p => p.id === productId);
-      if (!product) return;
-      const qty = (typeof product.quantity === 'number') ? Number(product.quantity) : (product.inStock ? 1 : 0);
-      if (qty <= 0) {
-        try { alert('This product is currently out of stock and cannot be purchased.'); } catch(e){}
-        return;
-      }
-      // Add product only if it's not already present. If present, do not increment quantity again.
-      let cart = JSON.parse(localStorage.getItem('cart')) || [];
-      const existing = cart.find(item => item.id === productId);
-      if (!existing) {
-        // product already in outer scope; reuse
-        if (product) {
-          // ensure we don't add more than current stock
-          const qtyToAdd = (typeof product.quantity === 'number') ? Math.min(1, product.quantity) : 1;
-          if (qtyToAdd < 1) {
-            try { alert('This product is currently out of stock and cannot be purchased.'); } catch(e){}
-            return;
-          }
-          cart.push({ id: product.id, name: product.name, price: product.price, quantity: qtyToAdd });
-          localStorage.setItem('cart', JSON.stringify(cart));
-
-          // Update UI
-          try { updateCartBadge(); } catch(e){}
-          if (typeof updateCartCount === 'function') try { updateCartCount(); } catch(e){}
-          if (typeof renderCartDrawer === 'function') try { renderCartDrawer(); } catch(e){}
-        }
-      } else {
-        // If it's already in cart, ensure UI is in sync
-        try { updateCartBadge(); } catch(e){}
-        if (typeof updateCartCount === 'function') try { updateCartCount(); } catch(e){}
-        if (typeof renderCartDrawer === 'function') try { renderCartDrawer(); } catch(e){}
-      }
-
-      // Go to checkout (only one navigation)
-      window.location.href = '/checkout';
-    }
-
-    function updateCartBadge() {
-      const cart = JSON.parse(localStorage.getItem('cart')) || [];
-      const totalItems = cart.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
-
-      // Update navbar badges (ids used in templates)
-      const badge = document.getElementById('cart-count') || document.getElementById('cart-badge');
-      const mobile = document.getElementById('mobile-cart-count');
-      if (badge) {
-        badge.textContent = totalItems;
-        badge.style.display = totalItems > 0 ? 'flex' : 'none';
-      }
-      if (mobile) {
-        mobile.textContent = totalItems;
-        mobile.style.display = totalItems > 0 ? 'flex' : 'none';
-      }
-
-      // If shared functions from cart partial exist, call them to fully sync UI
-      if (typeof updateCartCount === 'function') try { updateCartCount(); } catch(e){}
-      if (typeof renderCartDrawer === 'function') try { renderCartDrawer(); } catch(e){}
-    }
-
-    // Initialize products on page load
-    document.addEventListener('DOMContentLoaded', function() {
-      loadAndRenderProducts();
-      updateCartBadge();
-    });
-  </script>
+    document.addEventListener('DOMContentLoaded', () => {
+  loadAndRenderProducts();
+});
+    </script>
 </div>
+<script>
+/* ================= CART FUNCTIONS ================= */
+
+// Add to cart (Firestore)
+async function addToCart(productId) {
+  try {
+    const res = await fetch('/cart', {
+      method: 'POST',
+      credentials: 'include', // 🔥 REQUIRED
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ productId, quantity: 1 })
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      alert(data.error || 'Please login to add items to cart');
+      return;
+    }
+
+    await updateCartBadgeFromServer();
+    alert('Product added to cart');
+  } catch (err) {
+    console.error(err);
+    alert('Something went wrong');
+  }
+}
+
+
+// Buy now
+async function buyNow(productId) {
+  await addToCart(productId);
+  window.location.href = '/checkout';
+}
+
+// Update cart badge
+async function updateCartBadgeFromServer() {
+  try {
+    const res = await fetch('/cart', {
+      credentials: 'include' // 🔥 REQUIRED
+    });
+
+    const data = await res.json();
+    const items = data.items || [];
+    const count = items.reduce((s, i) => s + (i.quantity || 0), 0);
+
+    const badge = document.getElementById('cart-count');
+    const mobile = document.getElementById('mobile-cart-count');
+
+    if (badge) {
+      badge.textContent = count;
+      badge.style.display = count > 0 ? 'flex' : 'none';
+    }
+    if (mobile) {
+      mobile.textContent = count;
+      mobile.style.display = count > 0 ? 'flex' : 'none';
+    }
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+// Init
+document.addEventListener('DOMContentLoaded', () => {
+  updateCartBadgeFromServer();
+});
+</script>
 
 
 

@@ -258,7 +258,7 @@
     
     async function loadProducts() {
       try {
-        const res = await fetch('/products');
+        const res = await fetch('/admin/products');
         if (!res.ok) throw new Error('Failed to fetch products');
         const products = await res.json();
 
@@ -268,7 +268,7 @@
         products.forEach(product => {
           const row = document.createElement('tr');
           row.innerHTML = `
-            <td>${product.id}</td>
+            <td>${product.id.slice(0, 8)}…</td>
             <td>${product.name}</td>
             <td>${product.category}</td>
             <td>₹${product.price}</td>
@@ -276,8 +276,8 @@
             <td>${typeof product.quantity === 'number' ? product.quantity : '—'}</td>
             <td>${product.features || ''}</td>
             <td>
-              <button class="action-btn edit-btn" onclick="editProduct(${product.id})">Edit</button>
-              <button class="action-btn delete-btn" onclick="deleteProduct(${product.id})">Delete</button>
+              <button class="action-btn edit-btn" onclick="editProduct('${product.id}')">Edit</button>
+<button class="action-btn delete-btn" onclick="deleteProduct('${product.id}')">Delete</button>
             </td>
           `;
           productsList.appendChild(row);
@@ -328,7 +328,9 @@
           const paymentMethod = formatLabel(order.paymentMethod, 'Manual Upi');
           const statusText = formatLabel(order.status, 'Under Verification');
           const paymentStatusText = formatLabel(order.paymentStatus, 'Pending Verification');
-          const placedOn = order.date ? new Date(order.date).toLocaleString() : '—';
+          const placedOn = order.createdAt?.seconds
+  ? new Date(order.createdAt.seconds * 1000).toLocaleString()
+  : (order.date ? new Date(order.date).toLocaleString() : '—');
           const utr = order.utr || order.payment_id || order.transactionRef || '—';
           const orderId = order.orderId || order.id || '';
           const isVerified = (order.status && order.status.toLowerCase() === 'confirmed') || (order.paymentStatus && order.paymentStatus.toLowerCase() === 'completed');
@@ -415,7 +417,7 @@
     
     async function editProduct(productId) {
       try {
-        const res = await fetch(`/products/${productId}`);
+        const res = await fetch(`/admin/products/${encodeURIComponent(productId)}`);
         if (!res.ok) throw new Error('Product not found');
         const product = await res.json();
 
@@ -445,7 +447,9 @@
     async function deleteProduct(productId) {
       if (!confirm('Are you sure you want to delete this product?')) return;
       try {
-        const res = await fetch(`/admin/products/${productId}`, { method: 'DELETE' });
+        const res = await fetch(`/admin/products/${encodeURIComponent(productId)}`, {
+  method: 'DELETE'
+});
         if (!res.ok) throw new Error('Failed to delete');
         await loadProducts();
         alert('Product deleted successfully!');
