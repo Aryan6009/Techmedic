@@ -121,8 +121,6 @@ function requireAdmin(req, res, next) {
 // This allows the Express route for '/' to render the EJS view instead of the placeholder file.
 app.use(express.static(path.join(__dirname, 'public'), { index: false }));
 
-// Database simulation (using JSON files) 
-// const PRODUCTS_FILE = 'data/products.json';
 
 
 // Ensure data directory exists
@@ -130,40 +128,7 @@ if (!fs.existsSync('data')) {
   fs.mkdirSync('data');
 }
 
-// Initialize data files if they don't exist
-const initializeFile = (filePath, defaultValue = []) => {
-  if (!fs.existsSync(filePath)) {
-    fs.writeFileSync(filePath, JSON.stringify(defaultValue, null, 2));
-  }
-};
 
-// initializeFile(PRODUCTS_FILE, [
-//   {
-//     id: 1,
-//     name: "4440 IC",
-//     category: "Audio IC",
-//     price: 400,
-//     description: "High-quality audio amplifier IC",
-//     imageURL: "placeholder.svg",
-//     features: "Audio IC, H-plus, 14 Pins",
-//     quantity: 10,
-//     inStock: true
-//   },
-//   {
-//     id: 2,
-//     name: "555 IC",
-//     category: "Timer IC",
-//     price: 300,
-//     description: "Versatile timer IC for various applications",
-//     imageURL: "placeholder.svg",
-//     features: "Timer IC, B-plus, 8 Pins",
-//     quantity: 8,
-//     inStock: true
-//   }
-// ]);
-// initializeFile(CART_FILE);
-// initializeFile(ORDERS_FILE);
-// initializeFile(CUSTOMERS_FILE);
 
 // Helper functions to read/write data
 
@@ -418,7 +383,7 @@ app.post('/checkout', async (req, res) => {
 await db.collection("customers").add({
   ...customerInfo,
   userId: res.locals.user.uid,
-  createdAt: new Date()
+  createdAt: admin.firestore.FieldValue.serverTimestamp()
 });
 
   
@@ -447,7 +412,7 @@ await orderRef.set({
   paymentMethod: "manual-upi",
   paymentStatus: "pending",
   status: "awaiting_payment",
-  createdAt: new Date()
+  createdAt: admin.firestore.FieldValue.serverTimestamp()
 });
 
 // ⚠️ DO NOT CLEAR CART HERE
@@ -507,7 +472,7 @@ if (invalidItem) {
       paymentMethod,
       paymentStatus: "completed",
       status: "confirmed",
-      createdAt: new Date()
+      createdAt: admin.firestore.FieldValue.serverTimestamp()
     });
 
     // ✅ CREATE PAYMENT
@@ -518,7 +483,7 @@ if (invalidItem) {
       amount: totals.total,
       status: "completed",
       verifiedBy: "system",
-      createdAt: new Date()
+      createdAt: admin.firestore.FieldValue.serverTimestamp()
     });
 
     // ✅ CLEAR CART
@@ -592,7 +557,7 @@ if (order.paymentStatus === "pending_verification") {
       reportedAmount: Number(amount) || null,
       amount: order.total,
       status: "pending_verification",
-      createdAt: new Date()
+      createdAt: admin.firestore.FieldValue.serverTimestamp()
     });
 
 await db.collection("carts").doc(res.locals.user.uid).delete();
@@ -646,7 +611,7 @@ app.post('/admin/products', requireAdmin, async (req, res) => {
       features,
       quantity: Number(quantity),
       inStock: Number(quantity) > 0,
-      createdAt: new Date()
+      createdAt: admin.firestore.FieldValue.serverTimestamp()
     });
 
     res.json({ success: true, id: ref.id });
@@ -934,3 +899,26 @@ app.delete('/admin/orders/:orderId', requireAdmin, async (req, res) => {
   }
 });
 
+app.get('/__fix_orders_createdAt', async (req, res) => {
+  try {
+    const snapshot = await db.collection("orders").get();
+
+    let updated = 0;
+
+    for (const doc of snapshot.docs) {
+      const data = doc.data();
+
+      if (!data.createdAt) {
+        await doc.ref.update({
+          createdAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+        updated++;
+      }
+    }
+
+    res.send(`✅ Fixed ${updated} orders`);
+  } catch (err) {
+    console.error(err);
+    res.status(500).send('❌ Failed to fix orders');
+  }
+});

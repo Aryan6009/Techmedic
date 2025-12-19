@@ -755,16 +755,38 @@
 				return currencyFormatter.format(amount);
 			}
 
-			function formatDate(value) {
-				if (!value) {
-					return 'Not available';
-				}
-				const parsed = new Date(value);
-				if (Number.isNaN(parsed.getTime())) {
-					return escapeHtml(value);
-				}
-				return dateFormatter.format(parsed);
-			}
+function formatDate(value) {
+  if (!value) return 'Not available';
+
+  // 🔥 Firestore Timestamp from Admin SDK (THIS IS YOUR CASE)
+  if (value._seconds !== undefined) {
+    return dateFormatter.format(
+      new Date(
+        value._seconds * 1000 +
+        (value._nanoseconds || 0) / 1e6
+      )
+    );
+  }
+
+  // Firestore Timestamp from client SDK (optional safety)
+  if (value.seconds !== undefined) {
+    return dateFormatter.format(
+      new Date(
+        value.seconds * 1000 +
+        (value.nanoseconds || 0) / 1e6
+      )
+    );
+  }
+
+  // JS Date or ISO string
+  const parsed = new Date(value);
+  if (!isNaN(parsed.getTime())) {
+    return dateFormatter.format(parsed);
+  }
+
+  return 'Not available';
+}
+
 
 			function showStatus(message, type) {
 				if (!statusMessage) return;
@@ -857,13 +879,8 @@
 '    <div class="order-meta">',
 '      <span class="label">Placed on</span>',
 '      <span class="value">' +
-        escapeHtml(
-          formatDate(
-            order?.createdAt?.seconds
-              ? new Date(order.createdAt.seconds * 1000)
-              : order?.createdAt
-          )
-        ) +
+       escapeHtml(formatDate(order?.createdAt))
+ +
       '</span>',
 '    </div>',
 
