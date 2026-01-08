@@ -1,2 +1,4 @@
 
 .env
+const ADMIN_USER = 'thedreamstore@admin';
+const ADMIN_PASS = 'creationmbd@7579';
